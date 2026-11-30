@@ -1160,7 +1160,7 @@ test("pièces jointes : gardées sur le relais (chiffrées), servies avec le jet
     assert.strictEqual(s.pieces.purger(null, 30), 0, "gardée depuis moins de 30 jours");
     assert.strictEqual(s.pieces.purger(new Set(["autre"])), 1, "la demande est sortie de la boîte : sa pièce est effacée");
     assert.deepStrictEqual(s.pieces.resume(), { nombre: 0, octets: 0 }); assert.strictEqual(fs.readdirSync(path.join(dossier, "pieces")).length, 0);
-    assert.strictEqual((await s.appel("/api/etat", { jeton: "lit" })).json.version, "2.3.0");
+    assert.strictEqual((await s.appel("/api/etat", { jeton: "lit" })).json.version, "2.3.1");
   } finally { await s.arreter(); await f.fermer(); }
 });
 

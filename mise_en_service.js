@@ -9,7 +9,7 @@
    Interface (Réglages → Général, bandeau du tableau de bord) : mise_en_service_ui.js.
    ============================================================ */
 
-const VERSION_RELAIS_MIN = "2.3.0"; // veille jour et nuit (coupures, quais), relances de documents, résumés du lundi, pièces jointes des demandes
+const VERSION_RELAIS_MIN = "2.3.1"; // veille jour et nuit (coupures, quais), relances de documents, résumés du lundi, pièces jointes des demandes, heure du Maroc (UTC depuis le 20/09/2026)
 const ACTIFS_JOURS = 120;           // un client est « actif » s'il a une commande ou un voyage dans les 120 derniers jours (ou à venir)
 
 /** Compare deux versions « 2.10.1 » / « 2.2.0 » : négatif, 0 ou positif. */
@@ -62,7 +62,7 @@ function etatMiseEnService({ relais = { configure: false }, appareil = {}, maint
     : relais.statut === "verif" ? item("relais", "Relais branché", "attente", "Vérification…", "", versRelais)
     : relais.statut === "refuse" ? item("relais", "Relais branché", "a_faire", "Jeton de lecture refusé : recopiez-le depuis la machine du relais.", "", versRelais)
     : relais.statut !== "ok" ? item("relais", "Relais branché", "a_faire", `Injoignable${relais.erreur ? ` (${relais.erreur})` : ""} : machine éteinte, adresse ou https à revoir.`, "", versRelais)
-    : comparerVersions(e.version, VERSION_RELAIS_MIN) < 0 ? item("relais", "Relais branché", "partiel", `Version ${e.version || "ancienne"} : à mettre à jour (git pull, puis redémarrer) pour la veille jour et nuit, les relances de documents, les résumés du lundi et les pièces jointes des demandes.`, "", versRelais)
+    : comparerVersions(e.version, VERSION_RELAIS_MIN) < 0 ? item("relais", "Relais branché", "partiel", `Version ${e.version || "ancienne"} : à mettre à jour (git pull, puis redémarrer) pour la veille jour et nuit, les relances de documents, les résumés du lundi, les pièces jointes des demandes et l'heure du Maroc (UTC depuis le 20 septembre 2026).`, "", versRelais)
     : item("relais", "Relais branché", "ok", `Joignable · version ${e.version}`, "", versRelais);
   const sansRelais = !e ? (relais.statut === "verif" ? "attente" : "a_faire") : null;
   const dep = (cle, titre, ok, detailOk, detailManque, valeur, action, partiel = null) =>

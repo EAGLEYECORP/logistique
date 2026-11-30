@@ -25,7 +25,7 @@ const { creerItineraire } = require("./itineraire.js");
 const { creerVeille } = require("./veille.js");
 const { page: pageLien } = require("./page-lien.js");
 
-const VERSION = "2.3.0";
+const VERSION = "2.3.1";
 const NOEUD_KMH = 1.852;
 
 /** Normalise une position reçue sous des formes variées. Renvoie null si inutilisable. */

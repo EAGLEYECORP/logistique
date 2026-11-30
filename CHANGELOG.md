@@ -11,6 +11,7 @@
 - **La règle est dans l'application**, pas dans le téléphone : un appareil ou un relais dont la base des fuseaux horaires n'a pas été mise à jour depuis juin 2026 donne quand même la bonne heure. Les dates passées gardent l'ancienne règle (UTC+1 depuis 2018, UTC pendant chaque ramadan) : rien n'est faussé dans l'historique. Vérifié heure par heure contre la base des fuseaux horaires officielle (2026e) de 2018 à 2027.
 - Algeciras : l'heure de sortie attendue du port précise « heure du Maroc » (l'Espagne a maintenant une à deux heures d'avance).
 - Si le Maroc change à nouveau d'heure : une ligne à ajouter dans `noyau.js` (`BASCULES_MAROC`).
+- **Relais 2.3.1** (`git pull` puis redémarrer) : il calcule aussi avec l'heure du Maroc (heure dite dans les messages de pause aux chauffeurs, arrivée estimée du lien de suivi). La mise en service signale un relais plus ancien.
 
 ## 5.22.0 — Rapprochement bancaire : les factures payées d'après le relevé
 

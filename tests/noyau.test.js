@@ -3196,7 +3196,7 @@ test("mise en service : relais (absent, vérification, injoignable, ancien, comp
   // flotte : balise, chauffeur joignable (ntfy, ou WhatsApp seulement si le relais sait l'envoyer), charges fixes
   N.S.camions = [{ id: "c1", immat: "12-A-1", balise: "tel-1", fixeMensuel: 9000 }, { id: "c2", immat: "12-A-2" }, { id: "c3", immat: "12-A-3", coutsFixes: { assurance_mensuel: 1500 } }];
   N.S.chauffeurs = [{ id: "h1", nom: "Youssef", ntfy: "https://ntfy.sh/youssef-x9k2a" }, { id: "h2", nom: "Karim", tel: "0661234567" }, { id: "h3", nom: "Said" }];
-  const complet = { configure: true, statut: "ok", etat: { version: "2.3.0", notifications: ["equipe", "ntfy", "email"], boite: { active: true, adresse: "contact@atlas.ma" }, itineraire: { actif: true, source: "public" } } };
+  const complet = { configure: true, statut: "ok", etat: { version: "2.3.1", notifications: ["equipe", "ntfy", "email"], boite: { active: true, adresse: "contact@atlas.ma" }, itineraire: { actif: true, source: "public" } } };
   r = M({ relais: complet });
   for (const k of ["relais", "email", "boite", "itineraire", "equipe"]) assert.strictEqual(item(r, k).etat, "ok", k);
   assert.strictEqual(item(r, "balises").etat, "partiel"); assert.match(item(r, "balises").detail, /1 sur 3 · sans balise : 12-A-2, 12-A-3/);
@@ -3256,7 +3256,7 @@ test("mise en service : chaque titre de groupe et de point, et chaque bouton, es
   const src = fs.readFileSync(path.join(racine, "langue.js"), "utf8");
   const c = vm.createContext({}); vm.runInContext(src.slice(src.indexOf("const AR = {"), src.indexOf("const LANGUES")) + ";this.AR = AR;", c);
   const libelles = new Set(["Mise en service", "Vérifier à nouveau", "Plus tard", "Tout voir"]);
-  const cas = [{}, { relais: { configure: true, statut: "ok", etat: { version: "2.3.0", notifications: [] } } }];
+  const cas = [{}, { relais: { configure: true, statut: "ok", etat: { version: "2.3.1", notifications: [] } } }];
   N.S.camions = [{ id: "c1", immat: "A" }]; N.S.chauffeurs = [{ id: "h1", nom: "B" }]; N.S.clients = [{ id: "k1", nom: "C" }]; N.S.voyages = [{ id: "v1", statut: "prevu", traversees: [{ sens: "aller", ligne: "tmed-alg" }] }];
   for (const o of cas) for (const g of N.etatMiseEnService(o).groupes) { libelles.add(g.titre); for (const x of g.items) { libelles.add(x.titre); if (x.action) libelles.add(x.action.lib); } }
   N.S.camions = []; N.S.chauffeurs = []; N.S.clients = []; for (const g of N.etatMiseEnService().groupes) for (const x of g.items) { libelles.add(x.titre); if (x.action) libelles.add(x.action.lib); }

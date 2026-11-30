@@ -27,7 +27,7 @@ Tout ce qui pouvait être construit et testé sans compte externe est livré (vo
 - [ ] **e-CMR** : demander au ministère marocain des Transports ou consulter le [dépositaire ONU](https://treaties.un.org) si le Maroc est partie au protocole additionnel. En attendant, conserver le CMR papier signé ; l'application imprime un CMR préparé et une preuve de livraison, qui ne sont pas des e-CMR.
 - [ ] **Interdictions de circuler** et **quotas d'autorisations** : vérifier chaque année auprès des autorités (valeurs de départ).
 
-## 6. Fonctions automatiques à brancher (relais 2.3 ou plus)
+## 6. Fonctions automatiques à brancher (relais 2.3.1 ou plus)
 Chaque ligne se vérifie dans l'application : **Réglages → Général → Mise en service** (en tête de page, depuis la v5.20) montre ce qui est branché et ce qui manque, camion par camion, chauffeur par chauffeur, client par client, avec le bouton qui ouvre la fiche à compléter ; Réglages → Général → **Relais** → « Tester » détaille le relais.
 - [ ] **E-mail** (`SMTP_…`) : factures avec preuve et photos, relances, relance des documents, résumé du lundi. *Vérifier* : « E-mail prêt ».
 - [ ] **Boîte des demandes** (`IMAP_…`, mot de passe d'application) : les demandes des clients arrivent déjà lues, avec leurs pièces jointes (facture, colisage, phyto…) rangées sur la commande. *Vérifier* : « Boîte des demandes : relevée… ».

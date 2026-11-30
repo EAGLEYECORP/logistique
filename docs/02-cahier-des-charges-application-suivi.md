@@ -20,7 +20,7 @@
 | P1 | **Le Voyage est l'entité centrale** (aller + retour, plusieurs étapes), pas la commande ni le camion. | Un voyage Maroc–Europe dure des jours à des semaines, enchaîne plusieurs acteurs et peut revenir à vide [audit §3-4]. |
 | P2 | **Les jalons se déduisent des positions GPS** (géorepérage des ports, douanes, frontières, clients) ; la saisie manuelle n'est qu'un repli. | Le chauffeur n'a pas à saisir ; la donnée est horodatée et incontestable. |
 | P3 | **Fonctionner sans réseau** : mer, tunnels, zones blanches, roaming coupé. Aucune fausse alerte « camion perdu » pendant une traversée. | Le détroit ≈ 1 h 30 sans couverture fiable [audit §3 phase 4]. |
-| P4 | **Tout est horodaté en UTC**, affiché à l'heure locale du lieu. | Maroc UTC+1 (UTC+0 pendant le ramadan) contre CET/CEST en Espagne et en France. |
+| P4 | **Tout est horodaté en UTC**, affiché à l'heure locale du lieu. | Maroc UTC depuis le 20/09/2026 (UTC+1 de 2018 à 2026, UTC+0 pendant le ramadan) contre CET/CEST en Espagne et en France. |
 | P5 | **Toute règle chiffrée est une donnée versionnée par date d'effet** (tarifs ADM, ferries, plafonds de poids, limites de conduite). | Les grilles changent (péage Kénitra Nord–Tanger Med 179 → 182 MAD entre 2024 et 2026) [audit §6.1]. |
 | P6 | **Chaque chiffre affiché a une source et une confiance** (officiel, estimé, saisi). | Évite de présenter une estimation comme un fait. |
 | P7 | **Données personnelles minimales** pour la géolocalisation des chauffeurs (déclaration CNDP, information des salariés). | Délibération CNDP 17-2014 ✅ [audit §5.3]. |
@@ -215,7 +215,7 @@ Tableaux de bord : voyages en cours, ponctualité, durée moyenne par phase (dou
 | **Connectivité** | Carte SIM **multi-opérateurs ou eSIM** avec itinérance Maroc ↔ UE (tarifs, politique de « fair use », coupure d'itinérance) ; **arrêt des réseaux 2G/3G** à anticiper (matériel 4G/LTE-M). |
 | **Hors couverture** | Mémoire tampon (≥ 72 h), envoi différé, horodatage de la position, **pas d'alerte hors ligne en mer ou zone blanche connue**. |
 | **Remorque** | Si la remorque change (semi-remorque non accompagnée, traversée sans tracteur), **appairer tracteur ↔ remorque** par événement ; **balise propre à la remorque** conseillée pour la remorque non accompagnée (le tracteur reste au Maroc). |
-| **Horodatage** | Tout en UTC ; affichage en heure locale du lieu ; gérer le **ramadan (Maroc UTC+0)** et le **changement d'heure européen**. |
+| **Horodatage** | Tout en UTC ; affichage en heure locale du lieu ; gérer l'**heure légale du Maroc** (UTC depuis le 20/09/2026 ; avant, UTC+1 sauf ramadan) et le **changement d'heure européen**. |
 | **Qualité** | Filtrage des positions aberrantes (sauts, précision > 100 m), lissage de la trace, correction par réseau routier (map-matching). |
 | **Sécurité** | Chiffrement en transit, authentification des balises, **journal d'accès**, conservation limitée. |
 

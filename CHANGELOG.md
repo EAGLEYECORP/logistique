@@ -1,5 +1,17 @@
 # Changelog
 
+## 5.23.0 — Heure du Maroc : UTC depuis le 20 septembre 2026
+
+- **Le Maroc est revenu à l'heure GMT (UTC) le 20 septembre 2026** (décret n° 2.26.530, Bulletin officiel n° 7521 du 29 juin 2026), pour toute l'année et sans changement au ramadan. L'application supposait encore UTC+1 : **depuis cette date, ses heures « du Maroc » avaient une heure d'écart**. C'est corrigé partout :
+  - **bateau réservé** à Tanger Med : un départ saisi « 13:00 » est bien 13:00 au Maroc (il était compté une heure trop tôt), heure limite d'entrée et arrivée estimée comprises ;
+  - **relances** des factures (9 h 30), des documents manquants (9 h), **résumé du lundi** (8 h), **rappels** des étapes : ils partaient une heure trop tôt ;
+  - **heures écrites dans les messages** (au client, à l'équipe, au chauffeur avant la pause) : elles affichaient une heure de trop ;
+  - **attentes aux ports** par jour et par tranche horaire : les passages mesurés depuis le 20 septembre étaient rangés une heure trop tard ; ils sont recalculés d'après leur instant, y compris ceux dont le voyage a été supprimé ;
+  - **relevés Jawaz** et traces : choix « Heure du Maroc » (proposé par défaut pour les relevés de péage).
+- **La règle est dans l'application**, pas dans le téléphone : un appareil ou un relais dont la base des fuseaux horaires n'a pas été mise à jour depuis juin 2026 donne quand même la bonne heure. Les dates passées gardent l'ancienne règle (UTC+1 depuis 2018, UTC pendant chaque ramadan) : rien n'est faussé dans l'historique. Vérifié heure par heure contre la base des fuseaux horaires officielle (2026e) de 2018 à 2027.
+- Algeciras : l'heure de sortie attendue du port précise « heure du Maroc » (l'Espagne a maintenant une à deux heures d'avance).
+- Si le Maroc change à nouveau d'heure : une ligne à ajouter dans `noyau.js` (`BASCULES_MAROC`).
+
 ## 5.22.0 — Rapprochement bancaire : les factures payées d'après le relevé
 
 - **Factures → « Relevé bancaire »** : le fichier des opérations exporté depuis la banque en ligne — CSV, Excel (.xlsx), ou le « .xls » en page web de certaines banques — et la devise du compte (dirham ou euro). L'en-tête est trouvé sous les lignes d'information du compte ; débit et crédit, montant signé ou avec un sens, solde, « 12 500,00 », « 12.500,00 », dates jj/mm/aaaa ou d'Excel, accents en UTF-8 ou en Windows. Un ancien .xls binaire ou un PDF : message clair pour exporter en CSV ou Excel.

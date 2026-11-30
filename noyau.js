@@ -147,6 +147,36 @@ const fmt = (n, dec = 0) => { let f = _formats.get(dec); if (!f) _formats.set(de
 const mad = (n) => fmt(n, 2) + " MAD";
 const dateISO = (d) => { const x = new Date(d); return new Date(x.getTime() - x.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 const today = () => dateISO(Date.now());
+
+/* ---------- heure du Maroc ----------
+   Règle gravée dans l'application, indépendante de la mise à jour du téléphone ou du relais :
+   · UTC depuis le 20 septembre 2026 à 2 h (décret n° 2.26.530, Bulletin officiel n° 7521 du 29 juin 2026) ;
+   · avant : UTC+1 (décret n° 2.18.855 de 2018), sauf pendant le ramadan (UTC) — dates de la base des fuseaux horaires (2026e) ;
+   · avant juin 2018 : base du navigateur (Africa/Casablanca), sinon UTC.
+   Si le Maroc change à nouveau d'heure, ajouter la bascule à BASCULES_MAROC. */
+const FUSEAU_MAROC = "Africa/Casablanca";
+/** [instant UTC de la bascule, décalage ensuite (heures)]. */
+const BASCULES_MAROC = [["2018-06-17T02:00", 1], ["2019-05-05T02:00", 0], ["2019-06-09T02:00", 1], ["2020-04-19T02:00", 0], ["2020-05-31T02:00", 1], ["2021-04-11T02:00", 0], ["2021-05-16T02:00", 1],
+  ["2022-03-27T02:00", 0], ["2022-05-08T02:00", 1], ["2023-03-19T02:00", 0], ["2023-04-23T02:00", 1], ["2024-03-10T02:00", 0], ["2024-04-14T02:00", 1], ["2025-02-23T02:00", 0], ["2025-04-06T02:00", 1],
+  ["2026-02-15T02:00", 0], ["2026-03-22T02:00", 1], ["2026-09-20T01:00", 0]].map(([d, h]) => [Date.parse(`${d}:00Z`), h * 3600000]);
+let _fmtMaroc = null;
+/** Décalage (ms) de l'heure du Maroc sur UTC à un instant (ms) : 0 depuis le 20/09/2026 ; 3 600 000 avant, sauf ramadan. */
+function decalageMaroc(t) {
+  t = Number(t); if (!Number.isFinite(t)) return 0;
+  if (t >= BASCULES_MAROC[0][0]) { let d = BASCULES_MAROC[0][1]; for (const [b, h] of BASCULES_MAROC) { if (t < b) break; d = h; } return d; }
+  try { // avant 2018 : base du navigateur
+    _fmtMaroc ||= new Intl.DateTimeFormat("en-GB", { timeZone: FUSEAU_MAROC, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+    const k = Math.floor(t / 60000) * 60000, p = Object.fromEntries(_fmtMaroc.formatToParts(k).map((x) => [x.type, x.value])), d = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute) - k;
+    return Number.isFinite(d) && Math.abs(d) <= 3 * 3600000 ? d : 0;
+  } catch { return 0; }
+}
+/** Instant (ms) d'une date et d'une heure du Maroc (« 2026-11-24 », « 09:30 ») ; NaN si la date est illisible. */
+function instantMaroc(iso, hm = "00:00") {
+  const base = Date.parse(`${String(iso).slice(0, 10)}T${/^\d{2}:\d{2}$/.test(hm) ? hm : "00:00"}:00Z`); if (!Number.isFinite(base)) return NaN;
+  return base - decalageMaroc(base - decalageMaroc(base));
+}
+/** Date et heure du Maroc d'un instant (ms) : { iso, hm, jour (0 = dimanche), heure }. */
+const heureDuMaroc = (t) => { const d = new Date(t + decalageMaroc(t)), s = d.toISOString(); return { iso: s.slice(0, 10), hm: s.slice(11, 16), jour: d.getUTCDay(), heure: d.getUTCHours() }; };
 const sansAccent = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const joursAvant = (dateStr) => dateStr ? Math.round((new Date(dateStr + "T00:00:00") - new Date(today() + "T00:00:00")) / 86400000) : null;
 const dateFr = (d) => d ? new Date(d.length === 10 ? d + "T00:00:00" : d).toLocaleDateString("fr-FR") : "—";

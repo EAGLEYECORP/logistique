@@ -1801,7 +1801,7 @@ test("historique du voyage : étapes, statut, dépenses ajoutées, modifiées, s
 });
 
 /* ---------- D12 : attentes aux ports mesurées et arrivée estimée ---------- */
-const HH = 3600000, T0 = Date.parse("2026-11-09T08:00:00Z"); // lundi 9 novembre 2026, 9 h au Maroc
+const HH = 3600000, T0 = Date.parse("2026-11-09T09:00:00Z"); // lundi 9 novembre 2026, 9 h au Maroc (UTC depuis le 20/09/2026)
 const mesure = (portId, i, dureeH, plus = {}) => ({ id: `m${portId}${i}`, portId, voyageId: "x" + i, dureeMs: dureeH * HH, jourSemaine: 1, heureEntree: 9, saison: "haute", avecSPS: false, scanRouge: false, ...plus });
 
 test("attente au port : mesurée de l'étape d'entrée à l'étape de sortie (Tanger Med export, Algeciras, Tanger Med import)", () => {
@@ -1921,8 +1921,8 @@ test("étape atteinte : destinataires résolus (équipe, client avec accord, com
   const { messages, manques } = N.notificationsJalon(v, "livre");
   const par = (a) => messages.find((m) => m.audience === a);
   const cl = par("client_externe"); assert.strictEqual(cl.canal, "whatsapp"); assert.strictEqual(cl.destination, "33468000000"); assert.strictEqual(cl.langue, "es"); assert.deepStrictEqual({ ...cl.repli }, { canal: "email", destination: "achats@primeurs.example" });
-  assert.strictEqual(cl.texte, "Hola, su mercancía (V-26-001) fue entregada en Perpignan el 23/11 08:40. Gracias por su confianza — Atlas Fret.");
-  const co = par("comptabilite"); assert.strictEqual(co.canal, "email"); assert.strictEqual(co.destination, "compta@atlas.example"); assert.ok(/V-26-001 livré le 23\/11 08:40 \(Primeurs du Sud\) : facture à émettre/.test(co.texte), co.texte); assert.strictEqual(co.sujet, "V-26-001 — Livré");
+  assert.strictEqual(cl.texte, "Hola, su mercancía (V-26-001) fue entregada en Perpignan el 23/11 07:40. Gracias por su confianza — Atlas Fret.");
+  const co = par("comptabilite"); assert.strictEqual(co.canal, "email"); assert.strictEqual(co.destination, "compta@atlas.example"); assert.ok(/V-26-001 livré le 23\/11 07:40 \(Primeurs du Sud\) : facture à émettre/.test(co.texte), co.texte); assert.strictEqual(co.sujet, "V-26-001 — Livré");
   assert.strictEqual(par("chef_entreprise").canal, "in_app"); assert.strictEqual(par("commercial").canal, "in_app");
   assert.strictEqual(messages.length, 4); assert.deepStrictEqual([...manques], []); assert.ok(messages.every((m) => m.id && m.cle && m.texte && !/\{\w+\}/.test(m.texte)));
   // client sans accord : jamais prévenu
@@ -1937,9 +1937,9 @@ test("messages : modèle personnalisé de l'étape dans la langue du destinatair
   etatNotif(); const v = N.S.voyages[0];
   N.S.routageJalons = [{ ...N.routageDefaut()[2], modeles: { fr: "{ref} au port à {heure} — {camion}", ar: "{ref} في الميناء {heure}" } }];
   N.S.entreprise.audiences.dispatcher_casa.langue = "ar"; v.jalons = [{ type: "port_tmed", date: "2026-11-20T11:00:00.000Z" }];
-  const m = N.notificationsJalon(v, "port_tmed").messages; assert.strictEqual(m[0].texte, "V-26-001 في الميناء 20/11 12:00"); assert.strictEqual(m[1].texte, "V-26-001 au port à 20/11 12:00 — 12345-A-6");
-  N.S.entreprise.audiences.exploitante_frankfurt.langue = "en"; assert.ok(/^V-26-001 — Entry into Tanger Med port \(20\/11 12:00\)|^V-26-001 — Entry into Tanger Med port \(2026-11-20 12:00\)/.test(N.notificationsJalon(v, "port_tmed").messages[1].texte), "pas de modèle anglais personnalisé : modèle par défaut en anglais");
-  assert.strictEqual(N.remplirModele("{ref} {inconnue}", { ref: "A" }), "A {inconnue}"); assert.strictEqual(N.heureNotif(Date.parse("2026-11-20T23:30:00Z")), "21/11 00:30", "heure du Maroc (UTC+1)");
+  const m = N.notificationsJalon(v, "port_tmed").messages; assert.strictEqual(m[0].texte, "V-26-001 في الميناء 20/11 11:00"); assert.strictEqual(m[1].texte, "V-26-001 au port à 20/11 11:00 — 12345-A-6");
+  N.S.entreprise.audiences.exploitante_frankfurt.langue = "en"; assert.ok(/^V-26-001 — Entry into Tanger Med port \(20\/11 11:00\)|^V-26-001 — Entry into Tanger Med port \(2026-11-20 11:00\)/.test(N.notificationsJalon(v, "port_tmed").messages[1].texte), "pas de modèle anglais personnalisé : modèle par défaut en anglais");
+  assert.strictEqual(N.remplirModele("{ref} {inconnue}", { ref: "A" }), "A {inconnue}"); assert.strictEqual(N.heureNotif(Date.parse("2026-11-20T23:30:00Z")), "20/11 23:30", "heure du Maroc : UTC depuis le 20/09/2026"); assert.strictEqual(N.heureNotif(Date.parse("2026-06-20T23:30:00Z")), "21/06 00:30", "avant : UTC+1");
 });
 
 test("rappels programmés : veille du départ à 18 h, présentation au port, embarquement, livraison — ils suivent le voyage", () => {
@@ -1947,15 +1947,15 @@ test("rappels programmés : veille du départ à 18 h, présentation au port, em
   const p = N.planNotifications({ depuis: Date.parse("2026-11-15T00:00:00Z"), jusqua: Date.parse("2026-12-01T00:00:00Z"), maintenant: Date.parse("2026-11-15T00:00:00Z") });
   const vue = p.map((x) => [x.jalon, x.type, new Date(x.quand).toISOString().slice(0, 16), x.audience, x.canal]);
   assert.strictEqual(JSON.stringify(vue), JSON.stringify([
-    ["depart", "pre", "2026-11-19T17:00", "dispatcher_casa", "ntfy"],        // veille à 18 h (Maroc)
-    ["port_tmed", "pre", "2026-11-20T10:00", "chauffeur", "ntfy"],          // embarquement 16 h − 3 h de présentation − 2 h
-    ["embarque_aller", "pre", "2026-11-20T12:00", "chauffeur", "ntfy"],     // 16 h − 3 h
+    ["depart", "pre", "2026-11-19T18:00", "dispatcher_casa", "ntfy"],        // veille à 18 h (Maroc, UTC)
+    ["port_tmed", "pre", "2026-11-20T11:00", "chauffeur", "ntfy"],          // embarquement 16 h − 3 h de présentation − 2 h
+    ["embarque_aller", "pre", "2026-11-20T13:00", "chauffeur", "ntfy"],     // 16 h − 3 h
     ["livre", "pre", "2026-11-23T07:00", "chauffeur", "ntfy"],              // créneau promis − 1 h
   ]));
   assert.strictEqual(p[1].langue, "ar"); assert.strictEqual(p[1].texte, "التقديم في ميناء طنجة المتوسط بعد ساعتين (20/11 13:00) — الرحلة V-26-001."); assert.ok(/Contrôles : /.test(p[0].texte)); assert.ok(/DFDS-778/.test(p[2].texte));
   // le départ est décalé d'un jour : le rappel de la veille aussi
   v.dateDepart = "2026-11-21"; const p2 = N.planNotifications({ depuis: Date.parse("2026-11-15T00:00:00Z"), jusqua: Date.parse("2026-12-01T00:00:00Z"), maintenant: Date.parse("2026-11-15T00:00:00Z") });
-  const d2 = p2.find((x) => x.jalon === "depart"); assert.strictEqual(new Date(d2.quand).toISOString().slice(0, 16), "2026-11-20T17:00"); assert.strictEqual(d2.id, p[0].id, "même identifiant : une annulation tient malgré le décalage"); assert.notStrictEqual(d2.cle, p[0].cle);
+  const d2 = p2.find((x) => x.jalon === "depart"); assert.strictEqual(new Date(d2.quand).toISOString().slice(0, 16), "2026-11-20T18:00"); assert.strictEqual(d2.id, p[0].id, "même identifiant : une annulation tient malgré le décalage"); assert.notStrictEqual(d2.cle, p[0].cle);
   // l'arrivée estimée recalculée décale le rappel de livraison
   v.eta = { arrivee: Date.parse("2026-11-23T12:00:00Z") / 1000 }; assert.strictEqual(new Date(N.planNotifications({ depuis: 0, jusqua: Date.parse("2026-12-01T00:00:00Z"), maintenant: Date.parse("2026-11-15T00:00:00Z") }).find((x) => x.jalon === "livre").quand).toISOString().slice(11, 16), "11:00");
   // étape atteinte : plus de rappel avant elle ; fenêtre ; passé
@@ -2200,7 +2200,7 @@ test("relances : plan (fil de l'équipe ; e-mail au client si activé), 9 h 30 h
   etatRelances(); const [f1, f2] = N.S.factures;
   let p = N.planRelances({ depuis: ms("2026-11-01"), jusqua: ms("2027-02-01") });
   assert.deepStrictEqual([...p.filter((m) => m.factureId === "f1").map((m) => m.id.split(":")[2])], ["-3", "7", "15", "30"]); assert.ok(p.every((m) => m.canal === "in_app"), "sans envoi automatique : l'équipe seulement");
-  assert.strictEqual(p.find((m) => m.id === "relance:f1:7:equipe").quand, Date.parse("2026-12-17T08:30:00Z"), "9 h 30 au Maroc (UTC+1)"); assert.ok(/^Relancer Primeurs du Souss : facture FAC-2026-0010/.test(p[0].texte) || p.some((m) => /^Relancer Primeurs du Souss/.test(m.texte)));
+  assert.strictEqual(p.find((m) => m.id === "relance:f1:7:equipe").quand, Date.parse("2026-12-17T09:30:00Z"), "9 h 30 au Maroc (UTC depuis le 20/09/2026)"); assert.ok(/^Relancer Primeurs du Souss : facture FAC-2026-0010/.test(p[0].texte) || p.some((m) => /^Relancer Primeurs du Souss/.test(m.texte)));
   N.S.params.relancesAuto = true; p = N.planRelances({ depuis: ms("2026-11-01"), jusqua: ms("2027-02-01") });
   const cli = p.filter((m) => m.canal === "email"); assert.strictEqual(cli.length, 4, "e-mail au client qui a une adresse"); assert.strictEqual(cli[0].destination, "achats@souss.ma"); assert.ok(!p.some((m) => m.canal === "email" && m.factureId === "f2"), "client sans e-mail : équipe seulement");
   f1.statut = "payee"; assert.ok(!N.planRelances({ depuis: ms("2026-11-01"), jusqua: ms("2027-02-01") }).some((m) => m.factureId === "f1"), "payée : plus de relance"); f1.statut = "emise";
@@ -2975,7 +2975,7 @@ test("relance des documents : J-2 à 9 h (heure du Maroc) au client qui accepte,
   const url = (l) => `https://relais.example${l.chemin}`;
   const p = N.planRelancesDocuments({ depuis: T, jusqua: T + 7 * 864e5, maintenant: T, urlLien: url });
   assert.strictEqual(p.length, 1, "devis : pas de relance ; client sans accord : signalé");
-  const m = p[0]; assert.strictEqual(m.quand, Date.parse("2026-11-20T09:00:00+01:00")); assert.strictEqual(m.canal, "whatsapp"); assert.strictEqual(m.destination, "33468000001"); assert.strictEqual(m.repli.destination, "achats@roussillon.example");
+  const m = p[0]; assert.strictEqual(m.quand, Date.parse("2026-11-20T09:00:00Z"), "9 h au Maroc (UTC)"); assert.strictEqual(m.canal, "whatsapp"); assert.strictEqual(m.destination, "33468000001"); assert.strictEqual(m.repli.destination, "achats@roussillon.example");
   assert.strictEqual(m.langue, "es"); assert.ok(m.texte.includes("https://relais.example/depot/" + "L".repeat(32)), "lien de dépôt dans le message");
   assert.strictEqual(m.docs.lien, "L".repeat(32)); assert.strictEqual(`${m.docs.avant}${[...m.docs.lignes].map((x) => x.texte).join("\n")}${m.docs.apres}`.trim(), m.texte, "le relais peut refaire le message ligne par ligne");
   assert.ok(m.docs.lignes.length >= 2 && m.docs.lignes.every((x) => /^- /.test(x.texte)));
@@ -2989,7 +2989,7 @@ test("relance des documents : J-2 à 9 h (heure du Maroc) au client qui accepte,
   o2.demandesDocs = demandes; assert.ok(N.planRelancesDocuments({ depuis: T, jusqua: T + 7 * 864e5, maintenant: T }).some((x) => x.commandeId === "o2"), "une demande déjà faite : relance");
   N.noterDocument(N.S.commandes[0], N.etatDocuments(N.S.commandes[0]).attendus[0].id, { recu: false }); N.S.params.relanceDocsJours = 0;
   assert.strictEqual(N.planRelancesDocuments({ depuis: T, jusqua: T + 7 * 864e5, maintenant: T }).length, 0, "désactivé");
-  N.S.params.relanceDocsJours = 3; assert.strictEqual(N.quandRelanceDocuments(N.S.commandes[0]), Date.parse("2026-11-19T09:00:00+01:00"));
+  N.S.params.relanceDocsJours = 3; assert.strictEqual(N.quandRelanceDocuments(N.S.commandes[0]), Date.parse("2026-11-19T09:00:00Z"), "9 h au Maroc (UTC)");
   assert.strictEqual(N.planRelancesDocuments({ depuis: T, jusqua: T + 7 * 864e5, maintenant: Date.parse("2026-11-19T12:00:00Z") }).length, 0, "heure passée : plus de relance automatique");
 });
 
@@ -3027,7 +3027,7 @@ test("résumé hebdomadaire par client : ponctualité (heure promise à 30 min, 
   assert.strictEqual(N.resumeClient("k1", { debut: "2026-10-01", fin: "2026-10-07" }).vide, true, "semaine sans rien");
   // envoi du lundi : 8 h heure du Maroc, ou dès l'ouverture après ; jusqu'au mercredi
   let p = N.planResumesClients({ maintenant: Date.parse("2026-11-16T06:00:00Z") });
-  assert.deepStrictEqual([...p].map((x) => [x.id, x.canal, x.destination, x.quand]), [["resume:k1:2026-11-09", "email", "achats@roussillon.example", Date.parse("2026-11-16T08:00:00+01:00")], ["resume:k2:2026-11-09", "email", "a@b.fr", Date.parse("2026-11-16T08:00:00+01:00")]]);
+  assert.deepStrictEqual([...p].map((x) => [x.id, x.canal, x.destination, x.quand]), [["resume:k1:2026-11-09", "email", "achats@roussillon.example", Date.parse("2026-11-16T08:00:00Z")], ["resume:k2:2026-11-09", "email", "a@b.fr", Date.parse("2026-11-16T08:00:00Z")]]);
   p = N.planResumesClients({ maintenant: Date.parse("2026-11-16T10:07:00Z") }); assert.strictEqual(p[0].quand, Date.parse("2026-11-16T10:00:00Z"), "ouverture après 8 h : envoyé tout de suite");
   assert.strictEqual(N.planResumesClients({ maintenant: Date.parse("2026-11-19T09:00:00Z") }).length, 0, "jeudi : trop tard pour la semaine passée");
   N.S.clients[1].resumeHebdo = false; N.S.clients[0].email = ""; N.S.clients[0].tel = "";
@@ -3088,7 +3088,7 @@ test("bateau réservé : heure limite d'entrée au port d'après vos passages (t
   const base = { id: "v1", ref: "V-1", statut: "prevu", origine: "Agadir", destination: "Perpignan", dateDepart: "2026-11-24", itineraire: { troncons: [{ heures: 4 }] }, jalons: [] };
   const trav = (heure, statut = "reservee") => ({ sens: "aller", ligne: "tmed-alg", date: "2026-11-24", heure, statut, armateur: "Baleària", ref: "482193" });
   let v = { ...base, traversees: [trav("16:00")] }, b = N.bateauVoyage(v);
-  assert.strictEqual(new Date(b.arrivee).toISOString(), "2026-11-24T09:00:00.000Z", "arrivée estimée : 10:00 heure du Maroc");
+  assert.strictEqual(new Date(b.arrivee).toISOString(), "2026-11-24T10:00:00.000Z", "arrivée estimée : 10:00 heure du Maroc (UTC)");
   assert.strictEqual(N.heurePort(b.limite, b.fuseau), "13:00"); assert.deepStrictEqual([b.passage.source, b.margeMin, b.niveau], ["presentation", 180, "ok"]);
   assert.ok(N.texteBateau(b).startsWith("Tanger Med → Algeciras mardi 24/11 à 16:00 · Baleària · réf. 482193 — entrer au port avant 13:00 (présentation 3 h avant le départ). Arrivée estimée vers 10:00 : 3 h 00 d'avance."), N.texteBateau(b));
   v = { ...base, traversees: [trav("13:00")] }; b = N.bateauVoyage(v);
@@ -3384,6 +3384,27 @@ test("rapprochement bancaire : numéro cité, client reconnu (même tronqué), p
   assert.deepStrictEqual(["a", "b", "c"].map((id) => p2(id).statut), ["deja", "deja", "deja"], "relevé réimporté : lignes déjà rapprochées écartées");
   assert.deepStrictEqual([p2("j").statut, [...p2("j").factureIds]], ["aucune", []], "FAC-2026-0015 est payée : plus proposée");
   assert.strictEqual(N.appliquerRapprochement([{ ligne: p("a").ligne, factureIds: ["f1"] }]), 0, "facture déjà payée : rien de plus");
+});
+
+test("heure du Maroc : UTC depuis le 20/09/2026 (décret 2.26.530), UTC+1 avant sauf ramadan ; conversions, messages de coupure, relevés, mesures recalculées", () => {
+  const H = 3600000, d = (iso) => N.decalageMaroc(Date.parse(iso));
+  assert.deepStrictEqual(["2026-11-24T09:00:00Z", "2026-06-15T09:00:00Z", "2026-03-01T09:00:00Z", "2026-09-20T00:59:00Z", "2026-09-20T01:00:00Z", "2025-03-10T12:00:00Z", "2025-05-01T12:00:00Z", "2027-02-20T12:00:00Z", "2030-07-01T12:00:00Z"].map(d), [0, H, 0, H, 0, 0, H, 0, 0]);
+  assert.strictEqual(new Date(N.instantMaroc("2026-11-24", "09:30")).toISOString(), "2026-11-24T09:30:00.000Z"); assert.strictEqual(new Date(N.instantMaroc("2026-06-24", "09:30")).toISOString(), "2026-06-24T08:30:00.000Z");
+  assert.strictEqual(new Date(N.instantMaroc("2026-09-19", "23:30")).toISOString(), "2026-09-19T22:30:00.000Z", "veille du changement : encore UTC+1"); assert.strictEqual(new Date(N.instantMaroc("2026-09-20", "03:00")).toISOString(), "2026-09-20T03:00:00.000Z");
+  assert.ok(Number.isNaN(N.instantMaroc("pas une date", "09:00")));
+  assert.deepStrictEqual({ ...N.heureDuMaroc(Date.parse("2026-11-24T23:30:00Z")) }, { iso: "2026-11-24", hm: "23:30", jour: 2, heure: 23 }); assert.deepStrictEqual({ ...N.heureDuMaroc(Date.parse("2026-06-24T23:30:00Z")) }, { iso: "2026-06-25", hm: "00:30", jour: 4, heure: 0 });
+  assert.strictEqual(N.heureMaroc(Date.parse("2026-11-24T09:15:00Z")), 9); assert.strictEqual(N.decalageFuseau("maroc", Date.parse("2026-11-24T09:00:00Z")), 0);
+  assert.strictEqual(N.heurePort(N.instantPort("2026-11-24", "13:00", "maroc"), "maroc"), "13:00"); assert.strictEqual(new Date(N.instantPort("2026-11-24", "13:00", "maroc")).toISOString(), "2026-11-24T13:00:00.000Z", "bateau de 13 h à Tanger Med : 13 h UTC");
+  // message de coupure : heure du Maroc d'après la règle, même si la base du relais est ancienne
+  assert.ok(N.messageCoupure("pause", 25, Date.parse("2026-11-24T14:05:00Z") / 1000, "fr", "", "Africa/Casablanca").includes("14:05"), N.messageCoupure("pause", 25, Date.parse("2026-11-24T14:05:00Z") / 1000, "fr", "", "Africa/Casablanca"));
+  // relevés (Jawaz, traces) en heure du Maroc
+  assert.strictEqual(N.gpsTemps("24/11/2026 10:00", "maroc"), Date.parse("2026-11-24T10:00:00Z") / 1000); assert.strictEqual(N.gpsTemps("2026-06-24 10:00", "maroc"), Date.parse("2026-06-24T09:00:00Z") / 1000); assert.strictEqual(N.gpsTemps("24/11/2026 10:00", 1), Date.parse("2026-11-24T09:00:00Z") / 1000, "décalage fixe toujours possible");
+  // mesures d'attente enregistrées avec l'ancien décalage : recalculées d'après l'instant
+  N.S.voyages = []; N.S.attentesPort = [{ id: "x", portId: "tmed_export", entreeTimestamp: Date.parse("2026-11-10T09:00:00Z"), heureEntree: 10, jourSemaine: 2, dureeMs: H }, { id: "y", portId: "tmed_export", entreeTimestamp: Date.parse("2026-07-07T09:00:00Z"), heureEntree: 10, jourSemaine: 2, dureeMs: H }];
+  assert.strictEqual(N.majAttentesPort(), true); assert.deepStrictEqual(N.S.attentesPort.map((x) => [x.id, x.heureEntree, x.jourSemaine]), [["x", 9, 2], ["y", 10, 2]]); assert.strictEqual(N.majAttentesPort(), false);
+  // la table de l'application et la base des fuseaux horaires (si celle de la machine connaît le décret de 2026) disent la même chose
+  const f = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Casablanca", timeZoneName: "shortOffset" }), off = (t) => { const v = f.formatToParts(new Date(t)).find((x) => x.type === "timeZoneName").value.replace("GMT", ""); return (v ? Number(v) : 0) * H; };
+  if (off(Date.parse("2026-11-01T12:00:00Z")) === 0) for (let t = Date.parse("2018-07-01T00:00:00Z"); t < Date.parse("2028-01-01T00:00:00Z"); t += 6 * H) assert.strictEqual(N.decalageMaroc(t), off(t), new Date(t).toISOString());
 });
 
 (async () => {

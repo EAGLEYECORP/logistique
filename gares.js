@@ -98,7 +98,7 @@ function cartesGares() {
     <div class="card">
       <div class="form-grid">
         <label class="f full">Relevé exporté depuis votre espace Jawaz Pro (CSV)<input type="file" id="releve-fichier" accept=".csv,.txt,text/csv,text/plain"></label>
-        <label class="f">Fuseau horaire des heures du fichier<select id="releve-fuseau">${FUSEAUX.map(([k, l]) => `<option value="${k}" ${String(releveEnCours?.offH ?? 1) === k ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+        <label class="f">Fuseau horaire des heures du fichier<select id="releve-fuseau">${FUSEAUX.map(([k, l]) => `<option value="${k}" ${String(releveEnCours?.offH ?? "maroc") === k ? "selected" : ""}>${l}</option>`).join("")}</select></label>
       </div>
       ${releveMessage ? `<p class="hint" style="color:var(--danger)">${esc(releveMessage)}</p>` : ""}
       ${releveEnCours?.lu?.ok ? `<div class="trav"><div><strong>${esc(releveEnCours.nom)}</strong><span class="sub">${releveEnCours.lu.lignes.length} passage(s) · ${fmt(releveEnCours.lu.lignes.reduce((s, l) => s + l.mad, 0))} MAD${releveEnCours.lu.rejetes ? ` · ${releveEnCours.lu.rejetes} ligne(s) ignorée(s)` : ""}</span></div><div class="r">${btn("releve-enregistrer", "Enregistrer ce relevé", { icone: "check", cls: "btn" })}</div></div>` : ""}
@@ -139,10 +139,10 @@ document.addEventListener("change", async (e) => {
     return importerOSM(await f.text());
   }
   if (e.target.id === "releve-fuseau" && releveEnCours) {
-    const off = Number(e.target.value); releveEnCours = { ...releveEnCours, offH: off, lu: releveParse(releveEnCours.texte, { offH: off, colonnes: releveEnCours.colonnes }) }; return rafraichir();
+    const off = lireFuseau(e.target.value, "maroc"); releveEnCours = { ...releveEnCours, offH: off, lu: releveParse(releveEnCours.texte, { offH: off, colonnes: releveEnCours.colonnes }) }; return rafraichir();
   }
   if (e.target.id === "releve-fichier" && e.target.files?.[0]) {
-    const fichier = e.target.files[0], off = Number($("#releve-fuseau")?.value ?? 1);
+    const fichier = e.target.files[0], off = lireFuseau($("#releve-fuseau")?.value, "maroc");
     releveMessage = "";
     if (fichier.size > 20 * 1024 * 1024) { releveMessage = "Fichier trop volumineux (20 Mo maximum)."; return rafraichir(); }
     const texte = await fichier.text();

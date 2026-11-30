@@ -30,19 +30,20 @@ function gpsDistance(a, b) {
 const gpsNorm = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 const gpsNombre = (v) => { const n = parseFloat(String(v ?? "").trim().replace(/\s/g, "").replace(",", ".")); return Number.isFinite(n) ? n : NaN; };
 
-/** Horodatage → secondes depuis 1970 (UTC). Les dates sans fuseau sont lues à l'heure locale décalée de offH heures par rapport à UTC. */
+/** Horodatage → secondes depuis 1970 (UTC). Les dates sans fuseau sont lues à l'heure locale décalée de offH heures par rapport à UTC ; offH « maroc » : heure légale du Maroc (noyau.js : UTC depuis le 20/09/2026). */
 function gpsTemps(v, offH = 0) {
   const s = String(v ?? "").trim();
+  const local = (ms) => Math.floor((offH === "maroc" ? ms - decalageMaroc(ms - decalageMaroc(ms)) : ms - Number(offH || 0) * 3600000) / 1000);
   if (!s) return NaN;
   if (/^\d{9,10}(\.\d+)?$/.test(s)) return Math.floor(Number(s));
   if (/^\d{12,13}$/.test(s)) return Math.floor(Number(s) / 1000);
   let m = s.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?\s*(Z|[+-]\d{2}:?\d{2})?$/i);
   if (m) {
     if (m[7]) { const t = Date.parse(s.replace(" ", "T").replace(/\s/g, "")); return Number.isFinite(t) ? Math.floor(t / 1000) : NaN; }
-    return Math.floor(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0)) / 1000 - offH * 3600);
+    return local(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0)));
   }
   m = s.match(/^(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?$/);
-  if (m) return Math.floor(Date.UTC(+m[3], +m[2] - 1, +m[1], +m[4], +m[5], +(m[6] || 0)) / 1000 - offH * 3600);
+  if (m) return local(Date.UTC(+m[3], +m[2] - 1, +m[1], +m[4], +m[5], +(m[6] || 0)));
   return NaN;
 }
 const gpsIso = (t) => new Date(t * 1000).toISOString();

@@ -99,11 +99,10 @@ function routageErreurs(r) {
 }
 
 /* ---------- rédaction ---------- */
-const MAROC_MS = 3600000; // le Maroc est à UTC+1 toute l'année
 /** Date et heure lisibles (heure du Maroc), dans la langue du destinataire. */
 function heureNotif(ms, langue = "fr") {
   if (!Number.isFinite(ms)) return "—";
-  const d = new Date(ms + MAROC_MS), j = String(d.getUTCDate()).padStart(2, "0"), m = String(d.getUTCMonth() + 1).padStart(2, "0"), h = String(d.getUTCHours()).padStart(2, "0"), mi = String(d.getUTCMinutes()).padStart(2, "0");
+  const d = new Date(ms + decalageMaroc(ms)), j = String(d.getUTCDate()).padStart(2, "0"), m = String(d.getUTCMonth() + 1).padStart(2, "0"), h = String(d.getUTCHours()).padStart(2, "0"), mi = String(d.getUTCMinutes()).padStart(2, "0");
   return langue === "en" ? `${d.getUTCFullYear()}-${m}-${j} ${h}:${mi}` : `${j}/${m} ${h}:${mi}`;
 }
 /** Variables d'un voyage pour les messages. `quand` : heure de l'étape (réelle ou prévue), en ms. */
@@ -180,7 +179,7 @@ function notificationsJalon(v, jalon, { quand = null, maintenant = Date.now() } 
 }
 
 /* ---------- programmation ---------- */
-const dateHeureMaroc = (iso, hm = "06:00") => { const t = Date.parse(`${String(iso).slice(0, 10)}T${/^\d{2}:\d{2}$/.test(hm) ? hm : "06:00"}:00+01:00`); return Number.isFinite(t) ? t : null; };
+const dateHeureMaroc = (iso, hm = "06:00") => { const t = instantMaroc(iso, /^\d{2}:\d{2}$/.test(hm) ? hm : "06:00"); return Number.isFinite(t) ? t : null; }; // heure du Maroc, ramadan compris
 /** Heures prévues des étapes d'un voyage (ms) : départ, présentation et embarquement d'après la réservation, livraison d'après l'arrivée estimée ou le créneau promis, retour. */
 function heuresPrevuesJalons(v) {
   const r = {}, tr = (sens) => (v.traversees || []).find((x) => x.sens === sens);
@@ -195,7 +194,7 @@ function heuresPrevuesJalons(v) {
 /** Heure d'un rappel : décalage en heures, ou jour relatif et heure fixe (heure du Maroc). */
 function quandRappel(base, p) {
   if (!Number.isFinite(base)) return null;
-  if (Number.isInteger(p.jour) && /^\d{2}:\d{2}$/.test(p.heure || "")) return dateHeureMaroc(new Date(base + MAROC_MS + p.jour * 86400000).toISOString().slice(0, 10), p.heure);
+  if (Number.isInteger(p.jour) && /^\d{2}:\d{2}$/.test(p.heure || "")) return dateHeureMaroc(joursPlus(heureDuMaroc(base).iso, p.jour), p.heure);
   return Number.isFinite(p.offset_h) ? base + p.offset_h * 3600000 : null;
 }
 /**

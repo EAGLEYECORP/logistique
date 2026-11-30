@@ -12,8 +12,8 @@ const PORTS_ATTENTE = [["tmed_export", "Tanger Med (export)", "port_tmed", "emba
 const ATTENTE_SPS_GENERIQUE_H = 4, H_MS = 3600000;
 const portAttente = (id) => PORTS_ATTENTE.find((p) => p[0] === id);
 const saisonDe = (ms) => { const m = new Date(ms).getUTCMonth() + 1; return m >= 10 || m <= 5 ? "haute" : "basse"; };
-const heureMaroc = (ms) => new Date(ms + H_MS).getUTCHours();            // Maroc : UTC+1 toute l'année
-const jourMaroc = (ms) => new Date(ms + H_MS).getUTCDay();
+const heureMaroc = (ms) => heureDuMaroc(ms).heure; // heure du Maroc (UTC depuis le 20/09/2026 : noyau.js)
+const jourMaroc = (ms) => heureDuMaroc(ms).jour;
 const dureeTexte = (ms) => { const m = Math.round(ms / 60000); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}`; };
 const voyageFrais = (v) => !!v.marchandiseFrais || (Number.isFinite(v.tempMin) && Number.isFinite(v.tempMax));
 
@@ -43,6 +43,8 @@ function majAttentesPort() {
     for (const m of mesures) { const i = S.attentesPort.findIndex((x) => x.id === m.id); if (i < 0) { S.attentesPort.push(m); change = true; } else if (JSON.stringify(S.attentesPort[i]) !== JSON.stringify(m)) { S.attentesPort[i] = m; change = true; } }
     for (const [portId] of PORTS_ATTENTE) if (!mesures.some((m) => m.portId === portId) && S.attentesPort.some((x) => x.id === `${v.id}:${portId}`)) { S.attentesPort = S.attentesPort.filter((x) => x.id !== `${v.id}:${portId}`); change = true; } // étape annulée
   }
+  // jour et heure du Maroc recalculés d'après l'instant (mesures dont le voyage n'existe plus, heure légale changée le 20/09/2026)
+  for (const x of S.attentesPort) if (Number.isFinite(x.entreeTimestamp)) { const h = heureMaroc(x.entreeTimestamp), j = jourMaroc(x.entreeTimestamp); if (x.heureEntree !== h || x.jourSemaine !== j) { x.heureEntree = h; x.jourSemaine = j; change = true; } }
   return change;
 }
 /** Sortie du port d'Algeciras d'après les visites de zones d'une trace : { alg_entry: ISO } si le camion a quitté le port (un point existe après la sortie). */
@@ -86,9 +88,9 @@ function attenteEnCours(v, maintenant = Date.now()) {
     if (portId === "alg_entry" && (v.jalons || []).some((x) => x.type === "livre")) continue;
     if (maintenant - entree > 5 * 24 * H_MS) continue;
     const a = attentePort(portId, heureMaroc(entree), jourMaroc(entree), saisonDe(entree), { avecSPS: voyageFrais(v) }), depuisMs = maintenant - entree, sortiePrevue = Math.max(maintenant + 15 * 60000, entree + a.p50);
-    const hm = new Date(sortiePrevue + H_MS).toISOString().slice(11, 16);
+    const hm = heureDuMaroc(sortiePrevue).hm;
     return { portId, lib, depuisMs, p50: a.p50, p90: a.p90, sortiePrevue, n_samples: a.n_samples, source: a.source,
-      texte: `${lib} depuis ${dureeTexte(depuisMs)} — sortie attendue vers ${hm} (${a.source === "operateur_calibre" ? `médiane ${dureeTexte(a.p50)}, ${a.n_samples} mesures` : a.source === "saisie_manuelle" ? `valeur saisie : ${dureeTexte(a.p50)}` : `estimation : ${dureeTexte(a.p50)}`})` };
+      texte: `${lib} depuis ${dureeTexte(depuisMs)} — sortie attendue vers ${hm}${portId === "alg_entry" ? " heure du Maroc" : ""} (${a.source === "operateur_calibre" ? `médiane ${dureeTexte(a.p50)}, ${a.n_samples} mesures` : a.source === "saisie_manuelle" ? `valeur saisie : ${dureeTexte(a.p50)}` : `estimation : ${dureeTexte(a.p50)}`})` };
   }
   return null;
 }

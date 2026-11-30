@@ -85,6 +85,6 @@ const MESSAGES_COUPURE = {
   finJour: { fr: (m, h) => `Fin de la conduite du jour dans ${m} min (vers ${h}) : prévoyez votre repos.`, ar: (m, h) => `نهاية السياقة اليومية بعد ${m} دقيقة (حوالي ${h}): خطط لراحتك.`, es: (m, h) => `Fin de la conducción diaria dentro de ${m} min (hacia las ${h}): prevea su descanso.`, en: (m, h) => `Daily driving ends in ${m} min (around ${h}): plan your rest.` },
 };
 function messageCoupure(type, dansMin, heure, langue = "fr", lien = "", fuseau = "") { // fuseau : heure dite à l'heure du bureau quand le relais (serveur en UTC) envoie le message
-  const f = MESSAGES_COUPURE[type][langue] || MESSAGES_COUPURE[type].fr, h = new Date(heure * 1000).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", ...(fuseau ? { timeZone: fuseau } : {}) });
+  const f = MESSAGES_COUPURE[type][langue] || MESSAGES_COUPURE[type].fr, h = fuseau === "Africa/Casablanca" && typeof heureDuMaroc === "function" ? heureDuMaroc(heure * 1000).hm : new Date(heure * 1000).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", ...(fuseau ? { timeZone: fuseau } : {}) }); // Maroc : règle de noyau.js, même si la base du relais est ancienne
   return `${f(dansMin, h)}${lien ? ` ${langue === "ar" ? "مواقف الشاحنات" : langue === "es" ? "Áreas para camiones" : langue === "en" ? "Truck parkings" : "Aires poids lourds"} : ${lien}` : ""}`;
 }

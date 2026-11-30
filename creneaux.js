@@ -62,7 +62,7 @@ function arriveePortEstimee(v) {
   if (!v?.dateDepart) return null;
   const o = typeof origineDe === "function" ? origineDe(v) : coordsVille(v.origine), it = v.itineraire?.troncons?.[0];
   const heures = it?.heures || (o ? (kmEntre(o, PORT_TMED) * DETOUR_ROUTE) / 70 : null); if (heures === null) return null;
-  const repos = Math.ceil(heures / 9) - 1, pauses = Math.max(0, Math.ceil(heures / 4.5) - 1 - repos) * 0.75, debut = Date.parse(`${v.dateDepart}T06:00:00Z`) - 3600000; // 6 h au Maroc = 5 h UTC
+  const repos = Math.ceil(heures / 9) - 1, pauses = Math.max(0, Math.ceil(heures / 4.5) - 1 - repos) * 0.75, debut = instantMaroc(v.dateDepart, "06:00"); // 6 h, heure du Maroc
   return debut + (heures + pauses + repos * 11) * 3600000;
 }
 /** Conseil pour un voyage : { port, arrivee (ms) ou null, attenteArrivee, creneau, conseil (texte) } ou null. */
@@ -82,14 +82,14 @@ function conseilCreneau(v) {
 
 /* ---------- le bateau réservé et l'heure limite pour l'attraper (v5.19.0) ---------- */
 const PRESENTATION_BATEAU_H = 3; // présentation demandée par les armateurs du détroit (DFDS : 3 h avant le départ)
-/** Port de départ de chaque ligne : fuseau de l'heure saisie (« maroc » = UTC+1 comme le reste de l'application) et mesures de passage utilisables. */
+/** Port de départ de chaque ligne : fuseau de l'heure saisie (« maroc » : heure légale du Maroc, noyau.js) et mesures de passage utilisables. */
 const DEPARTS_TRAVERSEE = {
   "tmed-alg": { port: "Tanger Med", fuseau: "maroc", portId: "tmed_export" }, "tmed-sete": { port: "Tanger Med", fuseau: "maroc", portId: "tmed_export" },
   "alg-tmed": { port: "Algeciras", fuseau: "Europe/Madrid", portId: null }, "sete-tmed": { port: "Sète", fuseau: "Europe/Paris", portId: null },
 };
 /** Décalage (ms) d'un fuseau à un instant. */
 function decalageFuseau(fuseau, t) {
-  if (fuseau === "maroc") return 3600000;
+  if (fuseau === "maroc") return decalageMaroc(t);
   const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: fuseau, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }).formatToParts(t).map((x) => [x.type, x.value]));
   return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second) - Math.floor(t / 1000) * 1000;
 }

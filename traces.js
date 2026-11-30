@@ -8,7 +8,8 @@ const zonesActives = () => (S.zones.length ? S.zones : ZONES_DEFAUT);
 const zonesModifiables = () => { if (!S.zones.length) S.zones = ZONES_DEFAUT.map((z) => ({ ...z })); return S.zones; };
 const hFr = (t) => dateHeureFr(gpsIso(t));
 const dureeTxt = (h) => (h >= 1 ? `${Math.floor(h)} h ${String(Math.round((h % 1) * 60)).padStart(2, "0")}` : `${Math.round(h * 60)} min`);
-const FUSEAUX = [["0", "UTC (heure universelle)"], ["1", "UTC+1 (Maroc, Europe centrale hiver)"], ["2", "UTC+2 (Europe centrale été)"], ["-1", "UTC−1"]];
+const FUSEAUX = [["maroc", "Heure du Maroc"], ["0", "UTC (heure universelle)"], ["1", "UTC+1 (Europe centrale l'hiver)"], ["2", "UTC+2 (Europe centrale l'été)"], ["-1", "UTC−1"]];
+const lireFuseau = (v, d = 0) => (v === "maroc" ? "maroc" : Number.isFinite(Number(v)) && v !== "" && v !== undefined && v !== null ? Number(v) : d); // valeur du choix « Fuseau horaire »
 let gpsEnCours = null; // { nom, format, brut, texte, offH, resultat }
 let tracesOuvertes = new Set();
 let gpsMessage = "";
@@ -235,7 +236,7 @@ VUES.gps = {
 document.addEventListener("change", async (e) => {
   if (ongletActif !== "gps") return;
   if (e.target.id === "gps-fuseau" && gpsEnCours) {
-    const off = Number(e.target.value); preparerImport(gpsEnCours.texte, gpsEnCours.nom, off); return rafraichir();
+    const off = lireFuseau(e.target.value); preparerImport(gpsEnCours.texte, gpsEnCours.nom, off); return rafraichir();
   }
   if (e.target.dataset?.traceReleve !== undefined) { const t = parId(S.traces, e.target.dataset.traceReleve); if (t) { t.releveId = e.target.value; sauver(); rafraichir(); } return; }
   if (e.target.dataset?.traceVoyage !== undefined) {
@@ -243,7 +244,7 @@ document.addEventListener("change", async (e) => {
     t.voyageId = e.target.value; t.camionId = parId(S.voyages, t.voyageId)?.camionId || ""; sauver(); return rafraichir();
   }
   if (e.target.id === "gps-fichier" && e.target.files?.[0]) {
-    const fichier = e.target.files[0], off = Number($("#gps-fuseau")?.value || 0), voyage = $("#gps-voyage")?.value;
+    const fichier = e.target.files[0], off = lireFuseau($("#gps-fuseau")?.value, 0), voyage = $("#gps-voyage")?.value;
     gpsMessage = "";
     if (fichier.size > 40 * 1024 * 1024) { gpsMessage = "Fichier trop volumineux (40 Mo maximum) : exportez un seul voyage à la fois."; return rafraichir(); }
     const texte = await fichier.text();

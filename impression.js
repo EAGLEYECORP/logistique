@@ -42,6 +42,7 @@ const CSS_IMPRESSION = `
   .coche { font-size: 15px; width: 26px; }
   .pied { margin-top: 16px; padding-top: 12px; border-top: 1px solid #e2e8f0; color: #64748b; font-size: 11px; line-height: 1.6; }
   .paye { color: #15803d; font-weight: 700; margin-top: 12px; }
+  .etat-partiel { color: #a15c00; font-weight: 700; margin-top: 12px; } .etat-annulee { color: #6e6e73; font-weight: 700; margin-top: 12px; }
   tr, .cadre, .sig, .lettres { break-inside: avoid; }
   .barre-impression { position: fixed; top: 12px; right: 12px; display: flex; gap: 8px; }
   .barre-impression button { font: inherit; padding: 8px 16px; border-radius: 999px; border: 1px solid #cbd5e1; background: #fff; cursor: pointer; }
@@ -91,8 +92,23 @@ function corpsFacture(f) {
       ${(f.lignes || []).map((x) => `<tr><td>${l(x.designation)}</td><td class="r">${fmtDevise(x.montant, f.devise)}</td></tr>`).join("")}</tbody></table>
     <div class="tot"><div><span>Total HT</span><span>${fmtDevise(t.ht, f.devise)}</span></div><div><span>TVA ${fmt(f.tva)} %</span><span>${fmtDevise(t.tva, f.devise)}</span></div><div class="g"><span>Total TTC</span><span>${fmtDevise(t.ttc, f.devise)}</span></div></div>
     <div class="lettres">Arrêtée la présente facture à la somme de : <strong>${l(montantEnLettres(t.ttc, f.devise))}</strong> toutes taxes comprises.</div>
-    ${f.statut === "payee" ? `<div class="paye">Payée le ${dateFr(f.datePaiement)}</div>` : ""}
+    ${(() => { const e = documentFacture(f).etat; return e ? `<div class="${f.statut === "payee" ? "paye" : f.statut === "annulee" ? "etat-annulee" : "etat-partiel"}">${l(e.lib)}</div>` : ""; })()}
     ${piedDoc({ banque: true, mentions: true })}`;
+}
+/* ---------- avoir ---------- */
+function imprimerAvoir(a) { ouvrirImpression(a.numero, corpsAvoir(a)); }
+/** Corps HTML d'un avoir (impression, pièce jointe) : même présentation que la facture. */
+function corpsAvoir(a) {
+  const c = parId(S.clients, a.clientId) || {}, f = parId(S.factures, a.factureId), t = totauxFacture(a);
+  const client = [`<strong>${l(c.nom)}</strong>`, c.adresse && l(c.adresse).replace(/\n/g, "<br>"), [c.ville, c.pays].filter(Boolean).map(l).join(", "), c.ice && `ICE / TVA : ${l(c.ice)}`].filter(Boolean).join("<br>");
+  return `${enteteDoc("Avoir", [`N° <strong style="color:#0f172a">${l(a.numero)}</strong>`, `Date : ${dateFr(a.date)}`, f ? `Sur facture ${l(f.numero)} du ${dateFr(f.date)}` : ""].filter(Boolean))}
+    <div class="cadre" style="max-width:340px;margin-left:auto"><div class="k">Avoir pour</div>${client}</div>
+    <table style="margin-top:24px"><thead><tr><th>Désignation</th><th class="r">Montant HT</th></tr></thead><tbody>
+      ${(a.lignes || []).map((x) => `<tr><td>${l(x.designation)}</td><td class="r">${fmtDevise(x.montant, a.devise)}</td></tr>`).join("")}</tbody></table>
+    <div class="tot"><div><span>Total HT</span><span>${fmtDevise(t.ht, a.devise)}</span></div><div><span>TVA ${fmt(a.tva)} %</span><span>${fmtDevise(t.tva, a.devise)}</span></div><div class="g"><span>Total TTC</span><span>${fmtDevise(t.ttc, a.devise)}</span></div></div>
+    <div class="lettres">Arrêté le présent avoir à la somme de : <strong>${l(montantEnLettres(t.ttc, a.devise))}</strong> toutes taxes comprises.</div>
+    ${typeof MOTIFS_AVOIR !== "undefined" ? `<div class="lettres">Motif : ${l(libDe(MOTIFS_AVOIR, a.motif))}</div>` : ""}
+    ${piedDoc({ banque: false, mentions: true })}`;
 }
 
 /* ---------- ordre de transport ---------- */

@@ -39,8 +39,8 @@ const PARAMS_DEFAUT = {
 };
 
 /** Version du schéma des données. 1 = flotte · 2 = + clients, commandes, factures · 3 = + assistant de démarrage, rappels, photos · 4 = + voyages, autorisations bilatérales, séjours Schengen · 5 = + traces GPS et zones · 6 = + gares de péage et relevés Jawaz · 7 = + lignes de coût des voyages, charges fixes détaillées, charges générales, échéances · 8 = + notifications par étape (routage, fil de l'application, rappels annulés ou reportés). */
-const VERSION_SCHEMA = 8;
-const COLLECTIONS = ["camions", "pleins", "interventions", "chauffeurs", "trajets", "dossiers", "codes", "clients", "commandes", "factures", "voyages", "autorisations", "traces"];
+const VERSION_SCHEMA = 9;
+const COLLECTIONS = ["camions", "pleins", "interventions", "chauffeurs", "trajets", "dossiers", "codes", "clients", "commandes", "factures", "avoirs", "voyages", "autorisations", "traces"];
 
 // Documents suivis avec date d'expiration (transport national et international).
 const DOCS_CAMION = [
@@ -71,7 +71,7 @@ const PAYS = ["Maroc", "Espagne", "France", "Portugal", "Italie", "Belgique", "P
 function etatVide() {
   return {
     camions: [], pleins: [], interventions: [], chauffeurs: [], trajets: [], dossiers: [], codes: [],
-    clients: [], commandes: [], demandes: [], factures: [], voyages: [], autorisations: [], traces: [], zones: [], gares: [], releves: [], chargesGenerales: [], echeances: [], depensesAttente: [], attentesPort: [], routageJalons: [], notificationsApp: [], conduiteJournal: {}, notifsCoupure: {}, notifsEtat: { annulees: {}, reports: {} },
+    clients: [], commandes: [], demandes: [], factures: [], avoirs: [], rapprochements: [], voyages: [], autorisations: [], traces: [], zones: [], gares: [], releves: [], chargesGenerales: [], echeances: [], depensesAttente: [], attentesPort: [], routageJalons: [], notificationsApp: [], conduiteJournal: {}, notifsCoupure: {}, notifsEtat: { annulees: {}, reports: {} },
     params: { ...PARAMS_DEFAUT }, meta: { version: VERSION_SCHEMA }, entreprise: {},
   };
 }
@@ -114,6 +114,9 @@ function migrer(brut) {
   if (depuis < 8) { // routage vide = routage par défaut (jalons_notifications.js) : seules les étapes modifiées sont enregistrées
     e.routageJalons = Array.isArray(e.routageJalons) ? e.routageJalons : []; e.notificationsApp = Array.isArray(e.notificationsApp) ? e.notificationsApp : [];
     e.notifsEtat = e.notifsEtat && typeof e.notifsEtat === "object" ? { annulees: e.notifsEtat.annulees || {}, reports: e.notifsEtat.reports || {} } : { annulees: {}, reports: {} };
+  }
+  if (depuis < 9) { // avoirs et encaissements : une facture payée avant reste payée en entier (encaissement implicite, voir paiementsDe)
+    e.avoirs = Array.isArray(e.avoirs) ? e.avoirs : []; e.rapprochements = (Array.isArray(e.rapprochements) ? e.rapprochements : []).map((r) => (r && !r.id && r.ligneId ? { ...r, id: r.ligneId } : r));
   }
   e.meta.version = VERSION_SCHEMA;
   return { etat: e, depuis, migre: depuis < VERSION_SCHEMA };
@@ -350,7 +353,7 @@ function alertes() {
   }
   for (const f of S.factures) {
     const e = etatFacture(f);
-    if (e.code === "retard") ajouter("danger", "factures", `Facture ${f.numero} (${nomClient(f.clientId)}) — ${e.texte}, ${fmtDevise(totauxFacture(f).ttc, f.devise)}`, "factures", `fac:${f.id}`);
+    if (e.code === "retard") ajouter("danger", "factures", `Facture ${f.numero} (${nomClient(f.clientId)}) — ${e.texte}${e.partiel ? "" : `, ${fmtDevise(resteFacture(f), f.devise)}`}`, "factures", `fac:${f.id}`);
   }
   for (const { voyage: v, depuis } of voyagesAFacturer()) if (depuis >= 1) ajouter(depuis > 7 ? "danger" : "warn", "voyages", `Voyage ${v.ref || ""}${v.clientId ? " (" + nomClient(v.clientId) + ")" : ""} fait depuis ${depuis} j : pas encore facturé`, "factures", `voy:${v.id}:facturer`);
   if (typeof alertesRetour === "function") for (const a of alertesRetour()) ajouter(a.niveau, "voyages", a.texte, "commandes", a.cle); // fret_retour.js
@@ -572,7 +575,9 @@ function coutVoyageCalcul(v) {
   const total = Object.values(parts).reduce((a, b) => a + b, 0);
   const prixAller = v.devise === "EUR" ? num(v.prix) * taux : num(v.prix), prixRetour = typeof prixRetourMad === "function" ? prixRetourMad(v, taux) : 0, prix = prixAller + prixRetour; // le retour chargé a sa propre commande (aller_retour.js)
   const km = num(v.kmAller) + num(v.kmRetourCharge) + num(v.kmRetourVide);
-  return { parts, total, prix, prixAller, prixRetour, marge: prix - total, taux: prix ? ((prix - total) / prix) * 100 : 0, km, coutKm: km ? total / km : 0 };
+  // avoirs accordés sur l'aller (voyage) et sur le retour chargé (sa commande) : déduits du chiffre d'affaires, jamais du prix affiché
+  const rt = typeof commandeRetour === "function" ? commandeRetour(v) : null, avoirsAller = remiseAvoirs("voyage", v.id), avoirsRetour = rt ? remiseAvoirs("commande", rt.id) : 0, avoirs = avoirsAller + avoirsRetour, net = prix - avoirs;
+  return { parts, total, prix, prixAller, prixRetour, avoirs, avoirsAller, avoirsRetour, prixNet: net, marge: net - total, taux: net ? ((net - total) / net) * 100 : 0, km, coutKm: km ? total / km : 0 };
 }
 /** Part des kilomètres roulés à vide et coût estimé (au coût moyen du kilomètre). */
 function retourVide(voyages) {
@@ -712,7 +717,7 @@ function coutCommande(c) {
 }
 
 function margeCommande(c) {
-  const prix = versMAD(c.prix, c.devise);
+  const prix = versMAD(c.prix, c.devise) - remiseAvoirs("commande", c.id); // avoirs accordés déduits
   const marge = prix - coutCommande(c);
   return { prix, cout: prix - marge, marge, taux: prix ? (marge / prix) * 100 : 0 };
 }
@@ -730,11 +735,51 @@ function prochainNumero(prefixe, liste, champ, annee = today().slice(0, 4)) {
   return `${prefixe}-${annee}-${String(max + 1).padStart(4, "0")}`;
 }
 
+/* ---------- encaissements et avoirs (opérations : encaissements.js) ----------
+   Reste à payer = TTC − avoirs − encaissements. Une facture marquée payée avant la v5.24 a un encaissement implicite du total.
+   Statut tenu à jour par majStatutFacture : « emise » (reste dû), « payee » (soldée), « annulee » (entièrement couverte par avoir). */
+const arrondiMontant = (x) => Math.round(num(x) * 100) / 100;
+/** Avoirs émis sur une facture. */
+const avoirsDe = (f) => (S.avoirs || []).filter((a) => a.factureId === f?.id);
+const totalAvoirs = (f) => arrondiMontant(avoirsDe(f).reduce((s, a) => s + totauxFacture(a).ttc, 0));
+/** Encaissements d'une facture : [{ id, date, montant, mode, source, ref, motif }] ; mode « ecart » : écart abandonné (frais bancaires, change), pas de l'argent reçu. */
+function paiementsDe(f) {
+  if (Array.isArray(f?.paiements)) return f.paiements;
+  if (f?.statut === "payee") return [{ id: `${f.id}:total`, date: f.datePaiement || f.date || "", montant: arrondiMontant(totauxFacture(f).ttc - totalAvoirs(f)), mode: f.mode || "virement", source: f.paiement?.source || "manuel", implicite: true }];
+  return [];
+}
+const totalRegle = (f) => arrondiMontant(paiementsDe(f).reduce((s, p) => s + num(p.montant), 0));
+/** Reste à payer (devise de la facture), jamais négatif. */
+const resteFacture = (f) => (f ? Math.max(0, arrondiMontant(totauxFacture(f).ttc - totalAvoirs(f) - totalRegle(f))) : 0);
+/** Trop-perçu : réglé et crédité au-delà du TTC (un avoir après paiement) — à rembourser ou à déduire. */
+const tropPercu = (f) => (f ? Math.max(0, arrondiMontant(totalRegle(f) + totalAvoirs(f) - totauxFacture(f).ttc)) : 0);
+/** Facture encore à encaisser (reste dû). */
+const factureOuverte = (f) => !!f && f.statut !== "annulee" && resteFacture(f) > 0.005;
+/** Statut d'après le reste : annulée (entièrement couverte par avoir), payée (soldée), sinon émise. */
+function majStatutFacture(f) {
+  if (!f) return f;
+  const p = paiementsDe(f), reste = resteFacture(f);
+  if (reste > 0.005) { f.statut = "emise"; delete f.datePaiement; return f; }
+  if (totalAvoirs(f) >= totauxFacture(f).ttc - 0.005 || !p.length) { f.statut = "annulee"; delete f.datePaiement; } // entièrement couverte par avoir (un encaissement éventuel devient un trop-perçu)
+  else { const tri = [...p].sort((a, b) => String(a.date).localeCompare(String(b.date))), dernier = tri[tri.length - 1], cash = tri.filter((x) => x.mode !== "ecart"); f.statut = "payee"; f.datePaiement = dernier.date; f.mode = (cash[cash.length - 1] || dernier).mode; }
+  return f;
+}
+/** Argent reçu entre deux dates (MAD, écarts exclus). */
+const encaisseEntre = (debut, fin = "9999-12-31") => (S.factures || []).reduce((s, f) => s + paiementsDe(f).filter((p) => p.mode !== "ecart" && p.date >= debut && p.date <= fin).reduce((t, p) => t + versMAD(num(p.montant), f.devise), 0), 0);
+/** Avoirs affectés à un voyage (aller) ou à une commande, en MAD HT : ce qu'ils retirent du chiffre d'affaires. */
+function remiseAvoirs(genre, id) {
+  if (!(S.avoirs || []).length) return 0;
+  const index = memoCalcul("avoirsAffectes", "index", () => { const m = new Map(); for (const a of S.avoirs || []) for (const x of a.affectations || []) { const k = `${x.type}:${x.id}`; m.set(k, (m.get(k) || 0) + versMAD(num(x.ht), a.devise)); } return m; });
+  return index.get(`${genre}:${id}`) || 0;
+}
+
 function etatFacture(f) {
-  if (f.statut === "payee") return { code: "payee", niveau: "ok", texte: `Payée le ${dateFr(f.datePaiement)}` };
-  const j = joursAvant(f.echeance);
-  if (j !== null && j < 0) return { code: "retard", niveau: "danger", texte: `en retard de ${-j} j` };
-  return { code: "attente", niveau: "warn", texte: j === null ? "En attente" : j === 0 ? "Échéance aujourd'hui" : `Échéance dans ${j} j` };
+  const reste = resteFacture(f), ttc = totauxFacture(f).ttc, regle = totalRegle(f) + totalAvoirs(f);
+  if (f.statut === "annulee") { const av = avoirsDe(f), tp = tropPercu(f); return { code: "annulee", niveau: "neutral", lib: "Annulée", texte: `Annulée par avoir${av.length ? ` ${av.map((a) => a.numero).join(", ")}` : ""}${tp > 0.005 ? ` · trop-perçu ${fmtDevise(tp, f.devise)} à rembourser ou déduire` : ""}` }; }
+  if (f.statut === "payee" || reste <= 0.005) return { code: "payee", niveau: "ok", lib: "Payée", texte: `Payée le ${dateFr(f.datePaiement)}${tropPercu(f) > 0.005 ? ` · trop-perçu ${fmtDevise(tropPercu(f), f.devise)} à rembourser ou déduire` : ""}` };
+  const partiel = regle > 0.005 ? ` · reste ${fmtDevise(reste, f.devise)} sur ${fmtDevise(ttc, f.devise)}` : "", j = joursAvant(f.echeance);
+  if (j !== null && j < 0) return { code: "retard", niveau: "danger", lib: "En retard", partiel: !!partiel, texte: `en retard de ${-j} j${partiel}` };
+  return { code: "attente", niveau: "warn", lib: totalRegle(f) > 0.005 ? "Partiellement payée" : "À encaisser", partiel: !!partiel, texte: `${j === null ? "En attente" : j === 0 ? "Échéance aujourd'hui" : `Échéance dans ${j} j`}${partiel}` };
 }
 
 /* ---------- voyage ↔ facture : chaque voyage fait doit être facturé ---------- */
@@ -788,16 +833,18 @@ function rattacherVoyageFacture(v, f, { ajouterLigne = true } = {}) {
   return f;
 }
 
-/** Encours clients en MAD (factures non payées) et part en retard. */
+/** Encours clients en MAD (reste dû des factures, moins les trop-perçus à déduire) et part en retard. */
 function encoursClients(clientId = null) {
   let total = 0, retard = 0;
   for (const f of S.factures) {
-    if (f.statut === "payee" || (clientId && f.clientId !== clientId)) continue;
-    const m = versMAD(totauxFacture(f).ttc, f.devise);
+    if (clientId && f.clientId !== clientId) continue;
+    total -= versMAD(tropPercu(f), f.devise);
+    if (!factureOuverte(f)) continue;
+    const m = versMAD(resteFacture(f), f.devise);
     total += m;
     if (etatFacture(f).code === "retard") retard += m;
   }
-  return { total, retard };
+  return { total: Math.max(0, total), retard };
 }
 
 /** Chiffre d'affaires et marge des commandes livrées depuis une date (MAD). */

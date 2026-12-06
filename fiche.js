@@ -83,7 +83,7 @@ function prochaineAction(v, maintenant = Date.now()) {
   if (!v || v.statut === "annule") return null;
   const auj = new Date(maintenant).toISOString().slice(0, 10), fait = (t) => !!jalonDe(v, t), aller = commandeAller(v), retour = commandeRetour(v);
   const A = (cle, titre, detail, bouton, act, id, plus = {}) => ({ cle, titre, detail, bouton, act, id, ton: "action", ...plus });
-  const montant = (f) => `${fmt(totauxFacture(f).ttc, 2)} ${f.devise === "EUR" ? "€" : "MAD"}`;
+  const montant = (f) => `${fmt(totauxFacture(f).ttc, 2)} ${f.devise === "EUR" ? "€" : "MAD"}`, montantDu = (f) => (resteFacture(f) < totauxFacture(f).ttc - 0.005 ? `reste ${fmt(resteFacture(f), 2)} ${f.devise === "EUR" ? "€" : "MAD"}` : montant(f));
 
   if (v.statut === "prevu") {
     if (!v.chauffeurId || !v.camionId) return A("equipe", "Affecter un chauffeur et un camion", "Le voyage ne peut pas partir sans son équipe.", "Modifier le voyage", "modifier", v.id);
@@ -118,13 +118,14 @@ function prochaineAction(v, maintenant = Date.now()) {
     if (!num(v.prix)) return A("prix", "Renseigner le prix du voyage", "Sans prix, ni facture ni marge.", "Modifier le voyage", "modifier", v.id);
     return A("facturer", "Facturer le voyage", `${nomClient(v.clientId)} · ${fmt(v.prix, 0)} ${v.devise === "EUR" ? "€" : "MAD"}.`, "Facturer", "facturer-voyage", v.id);
   }
-  if (f.statut !== "payee" && !f.envoi) return A("envoyer", `Envoyer la facture ${f.numero}`, `${nomClient(f.clientId)} · ${montant(f)}, avec le CMR signé et la preuve de livraison.`, "Envoyer", "fiche-envoyer-facture", f.id);
+  if (f.statut === "annulee") return { cle: "annulee", titre: "Facture annulée par avoir", detail: `${f.numero} · ${etatFacture(f).texte}.`, bouton: "", act: "", id: "", ton: "ok" };
+  if (factureOuverte(f) && !f.envoi) return A("envoyer", `Envoyer la facture ${f.numero}`, `${nomClient(f.clientId)} · ${montant(f)}, avec le CMR signé et la preuve de livraison.`, "Envoyer", "fiche-envoyer-facture", f.id);
   if (retour && retour.statut === "livre" && !fr) return A("facturer_retour", "Facturer le retour", `${nomClient(retour.clientId)} · ${fmt(retour.prix, 0)} ${retour.devise === "EUR" ? "€" : "MAD"} · ${retour.ref || ""}.`, "Facturer le retour", "retour-facturer", v.id);
-  if (fr && fr.id !== f.id && fr.statut !== "payee" && !fr.envoi) return A("envoyer", `Envoyer la facture ${fr.numero}`, `${nomClient(fr.clientId)} · ${montant(fr)} (retour).`, "Envoyer", "fiche-envoyer-facture", fr.id);
-  const dues = [f, fr].filter((x, i, l) => x && x.statut !== "payee" && l.indexOf(x) === i).sort((a, b) => String(a.echeance).localeCompare(String(b.echeance)));
+  if (fr && fr.id !== f.id && factureOuverte(fr) && !fr.envoi) return A("envoyer", `Envoyer la facture ${fr.numero}`, `${nomClient(fr.clientId)} · ${montant(fr)} (retour).`, "Envoyer", "fiche-envoyer-facture", fr.id);
+  const dues = [f, fr].filter((x, i, l) => x && factureOuverte(x) && l.indexOf(x) === i).sort((a, b) => String(a.echeance).localeCompare(String(b.echeance)));
   if (dues.length) { const x = dues[0], e = etatFacture(x);
-    return e.code === "retard" ? A("relancer", `Relancer ${x.numero}`, `${nomClient(x.clientId)} · ${montant(x)} · ${e.texte}.`, "Relancer", "fiche-relancer", x.id, { ton: "alerte", second: { bouton: "Encaissée", act: "fiche-encaisser", id: x.id } })
-      : A("paiement", "En attente du paiement", `${x.numero} · ${nomClient(x.clientId)} · ${montant(x)} · ${e.texte.toLowerCase()}.`, "Marquer encaissée", "fiche-encaisser", x.id, { ton: "attente" }); }
+    return e.code === "retard" ? A("relancer", `Relancer ${x.numero}`, `${nomClient(x.clientId)} · ${montantDu(x)} · ${e.texte}.`, "Relancer", "fiche-relancer", x.id, { ton: "alerte", second: { bouton: "Encaissée", act: "fiche-encaisser", id: x.id } })
+      : A("paiement", "En attente du paiement", `${x.numero} · ${nomClient(x.clientId)} · ${montantDu(x)} · ${e.texte.toLowerCase()}.`, "Encaisser", "fiche-encaisser", x.id, { ton: "attente" }); }
   return { cle: "solde", titre: "Voyage soldé", detail: "Facturé et encaissé.", bouton: "", act: "", id: "", ton: "ok" };
 }
 

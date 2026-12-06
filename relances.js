@@ -20,6 +20,8 @@ const ciblesPhotosFacture = (f) => [...new Set([...voyagesFacture(f).map((v) => 
 const langueClient = (cl) => (["en", "es"].includes(cl?.langueNotif) ? cl.langueNotif : "fr");
 const dateLisible = (iso) => (iso ? String(iso).slice(0, 10).split("-").reverse().join("/") : "—");
 const montantLisible = (f) => `${fmt(totauxFacture(f).ttc, 2)} ${f.devise === "EUR" ? "€" : "MAD"}`;
+/** Montant d'une relance : le TTC, et ce qui reste dû quand une partie est déjà réglée ou créditée. */
+const montantRelance = (f, L = "fr") => { const r = resteFacture(f); if (r >= totauxFacture(f).ttc - 0.005) return montantLisible(f); const reste = `${fmt(r, 2)} ${f.devise === "EUR" ? "€" : "MAD"}`; return `${montantLisible(f)} (${{ fr: "reste dû", en: "balance due", es: "saldo pendiente" }[L] || "reste dû"} : ${reste})`; };
 
 /** Message d'envoi d'une facture : { langue, sujet, texte }. */
 function texteEnvoiFacture(f) {
@@ -32,9 +34,20 @@ function texteEnvoiFacture(f) {
   };
   return { langue: L, sujet: T[L].s, texte: T[L].t.trim() };
 }
+/** Message d'envoi d'un avoir : { langue, sujet, texte }. */
+function texteEnvoiAvoir(a) {
+  const cl = parId(S.clients, a.clientId) || {}, L = langueClient(cl), E = S.entreprise || {}, f = parId(S.factures, a.factureId), m = `${fmt(totauxFacture(a).ttc, 2)} ${a.devise === "EUR" ? "€" : "MAD"}`;
+  const reste = f ? resteFacture(f) : 0, rs = `${fmt(reste, 2)} ${a.devise === "EUR" ? "€" : "MAD"}`, sal = { fr: "Bonjour", en: "Hello", es: "Buenos días" }[L] + (cl.contact ? " " + cl.contact : "");
+  const T = {
+    fr: { s: `Avoir ${a.numero}${f ? ` — facture ${f.numero}` : ""}`, t: `Veuillez trouver ci-joint notre avoir ${a.numero} du ${dateLisible(a.date)} d'un montant de ${m}${f ? `, sur notre facture ${f.numero} du ${dateLisible(f.date)}` : ""}.${f ? (reste > 0.005 ? ` Reste à régler sur cette facture : ${rs}.` : " Cette facture est soldée.") : ""}` },
+    en: { s: `Credit note ${a.numero}${f ? ` — invoice ${f.numero}` : ""}`, t: `Please find attached our credit note ${a.numero} dated ${dateLisible(a.date)} for ${m}${f ? `, against our invoice ${f.numero} dated ${dateLisible(f.date)}` : ""}.${f ? (reste > 0.005 ? ` Balance still due on this invoice: ${rs}.` : " This invoice is now settled.") : ""}` },
+    es: { s: `Abono ${a.numero}${f ? ` — factura ${f.numero}` : ""}`, t: `Adjuntamos nuestro abono ${a.numero} del ${dateLisible(a.date)} por un importe de ${m}${f ? `, sobre nuestra factura ${f.numero} del ${dateLisible(f.date)}` : ""}.${f ? (reste > 0.005 ? ` Saldo pendiente de esta factura: ${rs}.` : " Esta factura queda saldada.") : ""}` },
+  };
+  return { langue: L, sujet: T[L].s, texte: `${sal},\n\n${T[L].t}\n\n${{ fr: "Cordialement", en: "Best regards", es: "Saludos cordiales" }[L]},\n${E.nom || ""}`.trim() };
+}
 /** Relance n°j (jours après l'échéance ; négatif = avant) : { langue, sujet, texte }. */
 function texteRelance(f, j) {
-  const cl = parId(S.clients, f.clientId) || {}, L = langueClient(cl), E = S.entreprise || {}, m = montantLisible(f), e = dateLisible(f.echeance), n = f.numero, sal = { fr: "Bonjour", en: "Hello", es: "Buenos días" }[L] + (cl.contact ? " " + cl.contact : "");
+  const cl = parId(S.clients, f.clientId) || {}, L = langueClient(cl), E = S.entreprise || {}, m = montantRelance(f, L), e = dateLisible(f.echeance), n = f.numero, sal = { fr: "Bonjour", en: "Hello", es: "Buenos días" }[L] + (cl.contact ? " " + cl.contact : "");
   const rib = E.rib ? { fr: ` (virement : RIB ${E.rib})`, en: ` (bank transfer: ${E.rib})`, es: ` (transferencia: ${E.rib})` }[L] : "";
   const corps = j < 0 ? { fr: `pour rappel, notre facture ${n} de ${m} arrive à échéance le ${e}.`, en: `a friendly reminder that our invoice ${n} for ${m} is due on ${e}.`, es: `le recordamos que nuestra factura ${n} de ${m} vence el ${e}.` }
     : j < 15 ? { fr: `sauf erreur de notre part, notre facture ${n} de ${m}, échue le ${e}, reste impayée. Merci de procéder à son règlement${rib}.`, en: `unless we are mistaken, our invoice ${n} for ${m}, due on ${e}, is still unpaid. Please arrange payment${rib}.`, es: `salvo error por nuestra parte, nuestra factura ${n} de ${m}, vencida el ${e}, sigue pendiente. Les rogamos procedan a su pago${rib}.` }
@@ -43,8 +56,8 @@ function texteRelance(f, j) {
   const sujet = { fr: j < 0 ? `Rappel d'échéance — facture ${n}` : `Relance — facture ${n}`, en: j < 0 ? `Payment reminder — invoice ${n}` : `Overdue invoice ${n}`, es: j < 0 ? `Recordatorio de vencimiento — factura ${n}` : `Factura ${n} pendiente` }[L];
   return { langue: L, sujet, texte: `${sal},\n\n${corps[L].replace(/^./, (c) => c.toUpperCase())}\n\n${{ fr: "Cordialement", en: "Best regards", es: "Saludos cordiales" }[L]},\n${E.nom || ""}`.trim() };
 }
-/** Une facture est-elle à relancer ? Émise (envoyée ou non), non payée, avec une échéance, client sans opposition. */
-const factureARelancer = (f) => f.statut !== "payee" && !!f.echeance && !f.sansRelance && !parId(S.clients, f.clientId)?.sansRelance;
+/** Une facture est-elle à relancer ? Un reste dû (ni payée, ni annulée par avoir), une échéance, client sans opposition. */
+const factureARelancer = (f) => factureOuverte(f) && !!f.echeance && !f.sansRelance && !parId(S.clients, f.clientId)?.sansRelance;
 /**
  * Relances programmées entre deux instants : messages au format du plan de notifications.
  * Pour l'équipe : fil de l'application (« Relancer … »). Pour le client : e-mail si S.params.relancesAuto et une adresse ; le relais les envoie à l'heure.
@@ -57,7 +70,7 @@ function planRelances({ depuis = Date.now(), jusqua = Date.now() + 7 * 86400000 
     for (const j of joursRelances()) {
       const quand = dateHeureMaroc(dateISO(Date.parse(f.echeance + "T00:00:00Z") + j * 86400000), "09:30"); if (quand < depuis || quand > jusqua) continue;
       const lib = j < 0 ? `échéance dans ${-j} j` : `échue depuis ${j} j`;
-      r.push({ id: `relance:${f.id}:${j}:equipe`, cle: `relance:${f.id}:${j}:equipe`, quand, canal: "in_app", audience: "comptabilite", destination: "", sujet: `Relance ${f.numero}`, texte: `${auto ? "Relance envoyée par e-mail" : "Relancer"} ${cl.nom || "le client"} : facture ${f.numero}, ${montantLisible(f)}, ${lib}.`, factureId: f.id });
+      r.push({ id: `relance:${f.id}:${j}:equipe`, cle: `relance:${f.id}:${j}:equipe`, quand, canal: "in_app", audience: "comptabilite", destination: "", sujet: `Relance ${f.numero}`, texte: `${auto ? "Relance envoyée par e-mail" : "Relancer"} ${cl.nom || "le client"} : facture ${f.numero}, ${montantRelance(f)}, ${lib}.`, factureId: f.id });
       if (auto) { const t = texteRelance(f, j); r.push({ id: `relance:${f.id}:${j}:client`, cle: `relance:${f.id}:${j}:client`, quand, canal: "email", audience: "client_externe", destination: cl.email.trim(), nom: cl.nom, langue: t.langue, sujet: t.sujet, texte: t.texte, factureId: f.id }); }
     }
   }

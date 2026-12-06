@@ -158,7 +158,7 @@ function blocMargeResume(v) {
     <div class="tete"><span class="etiquette">${nette ? "Marge nette" : "Marge directe"}</span><span class="sub">${nette ? "charges fixes comprises" : "charges fixes du camion non renseignées : non déduites"}</span></div>
     <div class="valeur"><strong>${fmt(marge)} MAD</strong><span>${fmt(taux, 1)} %</span></div>
     <div class="barre" role="img" aria-label="Part des coûts dans le prix"><i style="width:${Math.round(gris)}%"></i></div>
-    <div class="pieds"><span>Coûts ${fmt(couts)} MAD</span><span>Prix ${fmt(m.revenu)} MAD</span></div>
+    <div class="pieds"><span>Coûts ${fmt(couts)} MAD</span><span>${c.avoirs ? `Prix net ${fmt(m.revenu)} MAD (avoirs déduits)` : `Prix ${fmt(m.revenu)} MAD`}</span></div>
     ${notes.length ? `<span class="sub">${notes.map(esc).join(" · ")}.</span>` : ""}</div>`;
 }
 enregistrerBlocVoyage({ onglet: "argent", ordre: 10, rendu: blocMargeResume });

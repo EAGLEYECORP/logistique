@@ -245,31 +245,33 @@ VUES.factures = {
   rendu() {
     const enc = encoursClients();
     const il30 = dateISO(Date.now() - 30 * 86400000);
-    const encaisse30 = S.factures.filter((f) => f.statut === "payee" && (f.datePaiement || "") >= il30).reduce((s, f) => s + versMAD(totauxFacture(f).ttc, f.devise), 0);
+    const encaisse30 = encaisseEntre(il30); // argent reçu (acomptes compris, écarts abandonnés exclus)
     const aFacturer = S.commandes.filter((c) => c.statut === "livre" && !c.factureId);
-    const filtres = { attente: ["À encaisser", (f) => f.statut !== "payee"], retard: ["En retard", (f) => etatFacture(f).code === "retard"], payees: ["Payées", (f) => f.statut === "payee"], toutes: ["Toutes", () => true] };
-    const liste = S.factures.filter(filtres[filtreFac][1]).sort((a, b) => (b.numero || "").localeCompare(a.numero || ""));
+    const filtres = { attente: ["À encaisser", factureOuverte], retard: ["En retard", (f) => etatFacture(f).code === "retard"], payees: ["Payées", (f) => f.statut === "payee"], ...(S.factures.some((f) => f.statut === "annulee") ? { annulees: ["Annulées", (f) => f.statut === "annulee"] } : {}), toutes: ["Toutes", () => true] };
+    if (!filtres[filtreFac] && filtreFac !== "avoirs") filtreFac = "attente";
+    const liste = filtreFac === "avoirs" ? [] : S.factures.filter(filtres[filtreFac][1]).sort((a, b) => (b.numero || "").localeCompare(a.numero || ""));
+    const onglets = [...Object.entries(filtres).map(([k, [lib, fn]]) => [k, lib, S.factures.filter(fn).length]), ...((S.avoirs || []).length ? [["avoirs", "Avoirs", S.avoirs.length]] : [])];
     return `
     <div class="kpis">
-      <div class="kpi"><div class="l">${ic("receipt")}Encours clients</div><div class="v">${fmt(enc.total)}<small> MAD</small></div><div class="s">${S.factures.filter((f) => f.statut !== "payee").length} facture(s) à encaisser</div></div>
+      <div class="kpi"><div class="l">${ic("receipt")}Encours clients</div><div class="v">${fmt(enc.total)}<small> MAD</small></div><div class="s">${S.factures.filter(factureOuverte).length} facture(s) à encaisser</div></div>
       <div class="kpi"><div class="l">${ic("alert")}En retard</div><div class="v">${fmt(enc.retard)}<small> MAD</small></div><div class="s ${enc.retard ? "danger" : ""}">${enc.retard ? "À relancer" : "Aucun retard"}</div></div>
-      <div class="kpi"><div class="l">${ic("check")}Encaissé 30 jours</div><div class="v">${fmt(encaisse30)}<small> MAD</small></div><div class="s">TTC, converti en MAD</div></div>
+      <div class="kpi"><div class="l">${ic("check")}Encaissé 30 jours</div><div class="v">${fmt(encaisse30)}<small> MAD</small></div><div class="s">TTC, acomptes compris</div></div>
       <div class="kpi"><div class="l">${ic("box")}Livré non facturé</div><div class="v">${aFacturer.length}</div><div class="s ${aFacturer.length ? "warn" : ""}">${aFacturer.length ? fmt(aFacturer.reduce((s, c) => s + versMAD(c.prix, c.devise), 0)) + " MAD HT" : "Tout est facturé"}</div></div>
     </div>
     ${aFacturer.length ? `<div class="card callout"><div class="row" style="justify-content:space-between"><div><strong>${aFacturer.length} commande${aFacturer.length > 1 ? "s" : ""} livrée${aFacturer.length > 1 ? "s" : ""} à facturer</strong><span class="sub">${aFacturer.map((c) => esc(c.ref)).join(", ")}</span></div>${btn("tout-facturer", "Tout facturer", { icone: "receipt" })}</div></div>` : ""}
-    ${S.factures.length ? `<div class="segmented" role="tablist">${Object.entries(filtres).map(([k, [lib]]) => `<button role="tab" data-act="filtre" data-id="${k}" aria-selected="${k === filtreFac}">${lib}<span>${S.factures.filter(filtres[k][1]).length}</span></button>`).join("")}</div>
-    <div class="card">${liste.length ? `<div class="table-wrap"><table>
+    ${S.factures.length ? `<div class="segmented" role="tablist">${onglets.map(([k, lib, n]) => `<button role="tab" data-act="filtre" data-id="${k}" aria-selected="${k === filtreFac}">${lib}<span>${n}</span></button>`).join("")}</div>
+    ${filtreFac === "avoirs" && typeof listeAvoirs === "function" ? listeAvoirs() : `<div class="card">${liste.length ? `<div class="table-wrap"><table>
       <thead><tr><th>Facture</th><th>Client</th><th>Date</th><th class="r">Montant TTC</th><th>Statut</th><th></th></tr></thead><tbody>
       ${liste.map((f) => {
         const t = totauxFacture(f); const e = etatFacture(f);
         return `<tr><td><strong>${esc(f.numero)}</strong><span class="sub">${(f.lignes || []).length} ligne(s)${(memoCalcul("voyagesParFacture", "index", () => { const m = new Map(); for (const v of S.voyages) { const x = factureDuVoyage(v); if (x) (m.get(x) || m.set(x, []).get(x)).push(v); } return m; }).get(f) || []).map((v) => " · voyage " + esc(v.ref || "")).join("")}</span></td>
           <td>${esc(nomClient(f.clientId))}</td>
           <td>${dateFr(f.date)}<span class="sub">échéance ${dateFr(f.echeance)}</span></td>
-          <td class="r num">${fmtDevise(t.ttc, f.devise)}<span class="sub">HT ${fmt(t.ht, 2)} · TVA ${fmt(f.tva)} %</span></td>
-          <td>${badge(e.code === "payee" ? "Payée" : e.code === "retard" ? "En retard" : "À encaisser", e.niveau)}<span class="sub">${esc(e.texte)}</span>${typeof infoEnvoiFacture === "function" ? infoEnvoiFacture(f) : ""}</td>
-          <td><div class="actions">${typeof actionsEnvoiFacture === "function" ? actionsEnvoiFacture(f) : ""}${f.statut !== "payee" ? btn("payer", "Encaisser", { id: f.id, icone: "check", cls: "btn ghost sm" }) : ""}${f.statut !== "payee" && e.code === "retard" ? btn("relance", "Relance", { id: f.id, icone: "mail", cls: "btn ghost sm" }) : ""}
+          <td class="r num">${fmtDevise(t.ttc, f.devise)}<span class="sub">HT ${fmt(t.ht, 2)} · TVA ${fmt(f.tva)} %</span>${typeof resumeEncaissements === "function" ? resumeEncaissements(f) : ""}</td>
+          <td>${badge(e.lib, e.niveau)}<span class="sub">${esc(e.texte)}</span>${typeof infoEnvoiFacture === "function" ? infoEnvoiFacture(f) : ""}</td>
+          <td><div class="actions">${typeof actionsEnvoiFacture === "function" ? actionsEnvoiFacture(f) : ""}${factureOuverte(f) ? btn("payer", "Encaisser", { id: f.id, icone: "check", cls: "btn ghost sm" }) : ""}${factureOuverte(f) && e.code === "retard" ? btn("relance", "Relance", { id: f.id, icone: "mail", cls: "btn ghost sm" }) : ""}${typeof actionsEncaissements === "function" ? actionsEncaissements(f) : ""}
             ${iconBtn("imprimer", "print", "Imprimer / PDF", f.id)}${iconBtn("suppr", "trash", "Supprimer", f.id, true)}</div></td></tr>`;
-      }).join("")}</tbody></table></div>` : vide("check", "Rien ici", "Aucune facture dans cette vue.")}</div>`
+      }).join("")}</tbody></table></div>` : vide("check", "Rien ici", "Aucune facture dans cette vue.")}</div>`}`
       : `<div class="card">${vide("receipt", "Aucune facture", "Un voyage livré se facture en un geste depuis sa fiche ; une commande livrée, depuis la page Commandes.", btn("aller", "Voir les voyages", { id: "voyages", icone: "ship" }))}</div>`}
     ${!S.entreprise.nom ? `<p class="hint">Renseignez votre raison sociale, ICE et RIB dans Réglages → Entreprise : ils apparaissent sur les factures imprimées.</p>` : ""}`;
   },
@@ -295,19 +297,12 @@ VUES.factures = {
         echeance: dateISO(Date.now() + (client?.delai ?? S.params.delaiPaiement) * 86400000), devise: v.devise, tva: num(v.tva), statut: "emise", lignes: [{ designation: v.designation, montant: num(v.montant) }] });
       sauver(); toast("Facture créée"); rafraichir();
     }
-    if (act === "payer") {
-      const v = await formulaire(`Encaisser ${f.numero}`, [
-        { name: "datePaiement", label: "Date du paiement", type: "date", value: today(), required: true },
-        { name: "mode", label: "Mode", type: "select", options: [["virement", "Virement"], ["cheque", "Chèque"], ["lcn", "LCN / effet"], ["especes", "Espèces"]] },
-      ], { valider: "Marquer payée", aide: `${fmtDevise(totauxFacture(f).ttc, f.devise)} TTC · ${esc(nomClient(f.clientId))}` });
-      if (!v) return;
-      Object.assign(f, v, { statut: "payee" }); sauver(); toast(`${f.numero} encaissée`); rafraichir();
-    }
+    // « payer », « avoir », « paiements », règle de suppression : encaissements_ui.js
     if (act === "relance") {
       const c = parId(S.clients, f.clientId);
       const t = totauxFacture(f);
       const sujet = `Relance — facture ${f.numero}`;
-      const corps = `Bonjour${c?.contact ? " " + c.contact : ""},\n\nSauf erreur de notre part, la facture ${f.numero} du ${dateFr(f.date)}, d'un montant de ${fmtDevise(t.ttc, f.devise)} TTC, arrivée à échéance le ${dateFr(f.echeance)}, reste impayée.\n\nMerci de bien vouloir procéder à son règlement${S.entreprise.rib ? ` sur le compte ${S.entreprise.rib}` : ""}.\n\nCordialement,\n${S.entreprise.nom || ""}`;
+      const corps = `Bonjour${c?.contact ? " " + c.contact : ""},\n\nSauf erreur de notre part, la facture ${f.numero} du ${dateFr(f.date)}, d'un montant de ${fmtDevise(t.ttc, f.devise)} TTC${resteFacture(f) < t.ttc - 0.005 ? ` (reste dû : ${fmtDevise(resteFacture(f), f.devise)})` : ""}, arrivée à échéance le ${dateFr(f.echeance)}, reste impayée.\n\nMerci de bien vouloir procéder à son règlement${S.entreprise.rib ? ` sur le compte ${S.entreprise.rib}` : ""}.\n\nCordialement,\n${S.entreprise.nom || ""}`;
       location.href = `mailto:${encodeURIComponent(c?.email || "")}?subject=${encodeURIComponent(sujet)}&body=${encodeURIComponent(corps)}`;
     }
     if (act === "imprimer") imprimerFacture(f);

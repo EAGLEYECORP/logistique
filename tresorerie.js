@@ -85,7 +85,7 @@ function tendancePnl(n = 12, jusqua = today()) {
 function previsionsTresorerie(jours = 90, { depart = today(), solde } = {}) {
   const fin = ajouterJours(depart, jours - 1), mouvements = [];
   const mv = (date, montant, type, libelle, ref = "", plus = {}) => { if (!montant) return; const d = date && date > depart ? date.slice(0, 10) : depart; if (d <= fin) mouvements.push({ date: d, montant, type, libelle, ref, ...plus }); };
-  for (const f of S.factures) if (f.statut !== "payee") { const ttc = versMAD(totauxFacture(f).ttc, f.devise), retard = !!f.echeance && f.echeance < depart; mv(f.echeance || depart, ttc, "facture", `Facture ${f.numero || ""}${f.clientId ? " — " + nomClient(f.clientId) : ""}${retard ? " (en retard)" : ""}`, f.id, retard ? { retard: true } : {}); }
+  for (const f of S.factures) if (factureOuverte(f)) { const ttc = versMAD(resteFacture(f), f.devise), retard = !!f.echeance && f.echeance < depart; mv(f.echeance || depart, ttc, "facture", `Facture ${f.numero || ""}${f.clientId ? " — " + nomClient(f.clientId) : ""}${retard ? " (en retard)" : ""}`, f.id, retard ? { retard: true } : {}); }
   for (const e of echeancier(depart, fin)) mv(e.date, -e.mad, e.type, e.libelle, e.id);
   const delaiCarte = num(S.params.delaiCarteCarburant, 15);
   for (const v of S.voyages) {

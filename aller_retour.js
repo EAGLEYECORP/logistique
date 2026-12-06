@@ -34,9 +34,9 @@ function prixRetourMad(v, taux = tauxVoyage(v)) {
  */
 function partsVoyage(v) {
   const c = coutVoyage(v), retour = commandeRetour(v);
-  if (!retour) return [{ sens: "aller", clientId: v.clientId || "", ca: c.prix, part: 1 }];
-  const caR = c.prixRetour, caA = c.prix - caR, kmA = num(v.kmAller), kmR = num(v.kmRetourCharge);
-  const partR = kmA > 0 && kmR > 0 ? kmR / (kmA + kmR) : c.prix > 0 ? caR / c.prix : 0.5;
+  if (!retour) return [{ sens: "aller", clientId: v.clientId || "", ca: c.prix - num(c.avoirsAller), part: 1 }]; // avoirs déduits du chiffre d'affaires
+  const caR = c.prixRetour - num(c.avoirsRetour), caA = c.prix - c.prixRetour - num(c.avoirsAller), kmA = num(v.kmAller), kmR = num(v.kmRetourCharge);
+  const partR = kmA > 0 && kmR > 0 ? kmR / (kmA + kmR) : c.prix > 0 ? c.prixRetour / c.prix : 0.5;
   return [{ sens: "aller", clientId: v.clientId || "", ca: caA, part: 1 - partR }, { sens: "retour", clientId: retour.clientId || "", ca: caR, part: partR }];
 }
 /** Facture d'une commande : la sienne, ou celle de son voyage quand elle en est l'aller (facturée par le voyage). */

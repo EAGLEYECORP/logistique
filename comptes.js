@@ -8,7 +8,7 @@
    ============================================================ */
 
 /** Collections stockées par le relais. « reglages » : enregistrements uniques params, entreprise, notifsEtat. */
-const COLLECTIONS_SERVEUR = ["camions", "pleins", "interventions", "chauffeurs", "trajets", "dossiers", "codes", "clients", "commandes", "factures", "voyages", "autorisations", "traces",
+const COLLECTIONS_SERVEUR = ["camions", "pleins", "interventions", "chauffeurs", "trajets", "dossiers", "codes", "clients", "commandes", "factures", "avoirs", "rapprochements", "voyages", "autorisations", "traces",
   "zones", "gares", "releves", "chargesGenerales", "echeances", "depensesAttente", "attentesPort", "routageJalons", "notificationsApp", "reglages"];
 const REGLAGES_IDS = ["params", "entreprise", "notifsEtat"];
 
@@ -44,13 +44,13 @@ function droitsRole(role) {
   const pour = (cols, droit) => { for (const c of cols) r[c] = droit; };
   if (role === "chef_entreprise") pour(COLLECTIONS_SERVEUR, DROIT_TOUT);
   else if (role === "exploitant") {
-    pour(COLLECTIONS_EXPLOITATION, DROIT_TOUT); pour(["clients", "factures", "echeances", "chargesGenerales"], droitDe("tout", true, false)); pour(["depensesAttente", "routageJalons"], droitDe("tout", true, true, true)); r.reglages = droitDe("tout", true, false);
+    pour(COLLECTIONS_EXPLOITATION, DROIT_TOUT); pour(["clients", "factures", "avoirs", "rapprochements", "echeances", "chargesGenerales"], droitDe("tout", true, false)); pour(["depensesAttente", "routageJalons"], droitDe("tout", true, true, true)); r.reglages = droitDe("tout", true, false);
   } else if (role === "dispatcher") {
     pour(COLLECTIONS_EXPLOITATION, droitDe("tout", false, true, true)); r.clients = droitDe("tout", false, false); r.routageJalons = droitDe("tout", false, false); r.reglages = droitDe("tout", false, false);
   } else if (role === "commercial") {
-    pour(["clients", "commandes"], droitDe("tout", true, true, true)); r.factures = droitDe("tout", true, true); pour(["voyages", "camions", "chauffeurs", "dossiers"], droitDe("tout", false, false)); pour(["codes", "zones"], droitDe("tout", false, false)); r.reglages = droitDe("tout", false, false); r.notificationsApp = droitDe("tout", false, true);
+    pour(["clients", "commandes"], droitDe("tout", true, true, true)); r.factures = droitDe("tout", true, true); pour(["avoirs", "rapprochements"], droitDe("tout", true, true)); pour(["voyages", "camions", "chauffeurs", "dossiers"], droitDe("tout", false, false)); pour(["codes", "zones"], droitDe("tout", false, false)); r.reglages = droitDe("tout", false, false); r.notificationsApp = droitDe("tout", false, true);
   } else if (role === "comptable") {
-    r.factures = droitDe("tout", true, true); pour(["echeances", "chargesGenerales", "depensesAttente"], droitDe("tout", true, true, true)); pour(["clients", "commandes", "pleins", "interventions", "chauffeurs", "trajets"], droitDe("tout", true, false));
+    r.factures = droitDe("tout", true, true); pour(["avoirs", "rapprochements"], droitDe("tout", true, true)); pour(["echeances", "chargesGenerales", "depensesAttente"], droitDe("tout", true, true, true)); pour(["clients", "commandes", "pleins", "interventions", "chauffeurs", "trajets"], droitDe("tout", true, false));
     r.voyages = droitDe("tout", true, ["lignesCout", "marge", "factureId"]); r.camions = droitDe("tout", true, ["coutsFixes", "amortissement", "fixeMensuel", "froid"]); r.reglages = droitDe("tout", true, false); r.notificationsApp = droitDe("tout", false, true);
   } else if (role === "chauffeur") {
     r.voyages = droitDe("propre", false, ["jalons", "pod", "coches", "notifsJalons", "invitesIgnorees"]); r.chauffeurs = droitDe("propre", false, false); r.camions = droitDe("propre", false, false); r.zones = droitDe("tout", false, false);
@@ -63,7 +63,7 @@ function droitsRole(role) {
 const GROUPES_DROITS = [
   ["voyages", "Voyages, traces, attentes, notifications", ["voyages", "traces", "attentesPort", "notificationsApp", "zones", "gares", "releves", "trajets", "autorisations"]],
   ["commandes", "Commandes", ["commandes"]],
-  ["factures", "Factures", ["factures"]],
+  ["factures", "Factures, avoirs, relevés bancaires", ["factures", "avoirs", "rapprochements"]],
   ["clients", "Clients", ["clients"]],
   ["flotte", "Flotte : camions, chauffeurs, pleins, entretien", ["camions", "chauffeurs", "pleins", "interventions"]],
   ["charges", "Charges, échéances, dépenses à rattacher", ["chargesGenerales", "echeances", "depensesAttente"]],

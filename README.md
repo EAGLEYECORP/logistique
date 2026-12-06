@@ -169,6 +169,7 @@ Automatique et sans action de votre part.
 | `mise_en_service.js`, `mise_en_service_ui.js` | Mise en service : ce qui est branché et ce qui manque (relais et sa version, e-mail, boîte, itinéraire, alertes du bureau, balises, chauffeurs joignables, charges fixes, clients, voyages, entreprise, copie, protection de l'appareil), ce que chaque point débloque, bouton vers la fiche à compléter ; carte en tête de Réglages → Général, bandeau du tableau de bord |
 | `pieces_demande.js`, `pieces_demande_ui.js`, `serveur/pieces.js` | Pièces jointes des demandes (relais 2.3, gardées chiffrées jusqu'au rangement) : document reconnu au nom (facture, colisage, phyto, EUR.1…), commande citée par l'e-mail et expéditeur vérifié, rangement sur la commande (automatique ou en un geste), documents cochés reçus |
 | `rapprochement.js`, `rapprochement_ui.js` | Rapprochement bancaire : relevé CSV, Excel (.xlsx) ou page web, en-tête et colonnes reconnus, nombres et dates des banques ; crédits rapprochés des factures à encaisser (numéro cité, client du libellé, paiement groupé, frais, change), validation, date de paiement de l'opération, solde de trésorerie, sans doublon au réimport |
+| `encaissements.js`, `encaissements_ui.js` | Encaissements et avoirs : acompte et paiement partiel (reste dû relancé, en trésorerie et en encours), facture soldée avec un écart abandonné (frais bancaires, change), retrait d'un encaissement ; avoir total (annule la facture, voyages à refacturer) ou partiel (retiré du chiffre d'affaires et de la marge), numéroté AV-AAAA-0001, PDF, impression, envoi ; numérotation continue : une facture envoyée, réglée ou créditée ne se supprime plus |
 | `tickets_ui.js` (logique dans `capture.js`) | Ticket photographié par le chauffeur, rangé seul sur son voyage avec la photo (ou en attente) ; pleins du voyage avec leurs tickets dans la fiche |
 | `liens.js`, `liens_ui.js`, `serveur/liens.js`, `serveur/page-lien.js` | Liens sans compte servis par le relais : dépôt des documents par le client (photo ou PDF, rangés dans les photos du voyage, documents marqués reçus) et étapes de douane notées par le transitaire, appliquées au voyage (testé) |
 | `boite.js`, `boite_ui.js`, `serveur/imap.js`, `serveur/mime.js` | Boîte des demandes : e-mails relevés par le relais (IMAP en lecture seule, lecture MIME sans dépendance) et messages partagés depuis WhatsApp, lus, triés en commande, devis ou ignorés (testé) |
@@ -212,7 +213,7 @@ Automatique et sans action de votre part.
 | `vendor/leaflet/` | Bibliothèque de carte Leaflet 1.9.4 (BSD-2-Clause), embarquée |
 | `sw.js`, `manifest.webmanifest`, `icon*.png/svg` | Application installable, hors ligne, rappels en arrière-plan |
 | `serveur/empreintes.js` | Empreinte de chaque fichier préchargé, posée à la publication : une mise à jour ne télécharge que les fichiers qui ont changé |
-| `tests/noyau.test.js`, `tests/relais.test.js` | 282 tests (239 application, 43 relais) |
+| `tests/noyau.test.js`, `tests/relais.test.js` | 286 tests (243 application, 43 relais) |
 | `tests/captures.js`, `tests/donnees-captures.js` | Captures de référence de chaque page (téléphone, bureau, clair, sombre) comparées à chaque livraison — outil de développement, demande Playwright |
 
 ```bash

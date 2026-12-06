@@ -168,13 +168,13 @@ const arrondiBanque = (x) => Math.round(x * 100) / 100;
  */
 function rapprocherReleve(lignes, { devise = "MAD" } = {}) {
   const deja = new Set((S.rapprochements || []).map((r) => r.ligneId)), taux = num(S.params?.tauxEUR, 10.8);
-  const ouvertes = (S.factures || []).filter((f) => f.statut !== "payee");
-  const montantCompte = (f) => { const t = arrondiBanque(totauxFacture(f).ttc); if ((f.devise || "MAD") === devise) return { m: t, change: false }; return { m: arrondiBanque(devise === "MAD" ? t * taux : t / taux), change: true }; };
+  const ouvertes = (S.factures || []).filter(factureOuverte);
+  const montantCompte = (f) => { const t = arrondiBanque(resteFacture(f)); /* ce qui reste dû : acomptes et avoirs déduits */ if ((f.devise || "MAD") === devise) return { m: t, change: false }; return { m: arrondiBanque(devise === "MAD" ? t * taux : t / taux), change: true }; };
   const egal = (a, b) => Math.abs(a - b) < 0.015;
   const frais = (attendu, recu) => { const e = arrondiBanque(attendu - recu); return e > 0 && e <= Math.max(attendu * 0.015, devise === "EUR" ? 35 : 350) ? e : 0; };
   const credits = lignes.filter((l) => l.montant > 0), propositions = [];
   for (const ligne of credits) {
-    const base = { ligne, factureIds: [], choix: [], raison: "", ecart: 0, mode: modeDuLibelle(ligne.libelle) };
+    const base = { ligne, factureIds: [], choix: [], raison: "", ecart: 0, mode: modeDuLibelle(ligne.libelle), nature: "exact", devise };
     if (deja.has(ligne.id)) { propositions.push({ ...base, statut: "deja", raison: "déjà rapprochée lors d'un import précédent" }); continue; }
     const possibles = ouvertes.filter((f) => !f.date || f.date <= dateISO(Date.parse(ligne.date) + 7 * 86400000)); // pas de paiement plus d'une semaine avant la facture
     const citees = possibles.filter((f) => factureCitee(f, ligne.libelle)), client = clientDuLibelle(ligne.libelle);
@@ -183,9 +183,10 @@ function rapprocherReleve(lignes, { devise = "MAD" } = {}) {
     if (citees.length) {
       const total = somme(citees), e = frais(total, ligne.montant), ref = citees.map((f) => f.numero).join(", ");
       if (egal(total, ligne.montant) && !change(citees)) p = { statut: "sur", force: 0, factureIds: citees.map((f) => f.id), raison: `${ref} cité${citees.length > 1 ? "es" : "e"} dans le libellé, montant exact` };
-      else if (change(citees) && Math.abs(total - ligne.montant) <= total * 0.04) p = { statut: "probable", force: 1, factureIds: citees.map((f) => f.id), raison: `${ref} cité, facture en ${devise === "MAD" ? "euros payée en dirhams" : "dirhams payée en euros"} : vérifier le change`, ecart: arrondiBanque(total - ligne.montant) };
-      else if (e) p = { statut: "probable", force: 1, factureIds: citees.map((f) => f.id), raison: `${ref} cité, ${fmt(e, 2)} ${devise} de moins : frais bancaires ?`, ecart: e };
-      else p = { statut: "probable", force: 5, factureIds: citees.map((f) => f.id), raison: `${ref} cité, mais montant différent (${fmt(total, 2)} attendu) : paiement partiel ?`, ecart: arrondiBanque(total - ligne.montant) };
+      else if (change(citees) && Math.abs(total - ligne.montant) <= total * 0.04) p = { statut: "probable", force: 1, nature: "change", factureIds: citees.map((f) => f.id), raison: `${ref} cité, facture en ${devise === "MAD" ? "euros payée en dirhams" : "dirhams payée en euros"} : vérifier le change`, ecart: arrondiBanque(total - ligne.montant) };
+      else if (e) p = { statut: "probable", force: 1, nature: "frais", factureIds: citees.map((f) => f.id), raison: `${ref} cité, ${fmt(e, 2)} ${devise} de moins : frais bancaires ? (la facture sera soldée, l'écart noté en frais)`, ecart: e };
+      else if (citees.length === 1 && ligne.montant < total) p = { statut: "probable", force: 5, nature: "partiel", factureIds: [citees[0].id], raison: `${ref} cité, ${fmt(ligne.montant, 2)} reçus sur ${fmt(total, 2)} ${devise} dus : encaissement partiel (le reste, ${fmt(arrondiBanque(total - ligne.montant), 2)}, restera dû)`, ecart: arrondiBanque(total - ligne.montant) };
+      else p = { statut: "probable", force: 5, nature: "partiel", factureIds: citees.map((f) => f.id), raison: `${ref} cité, mais montant différent (${fmt(total, 2)} ${devise} dus) : à vérifier`, ecart: arrondiBanque(total - ligne.montant) };
     }
     if (!p && client) {
       const siennes = possibles.filter((f) => f.clientId === client.id && !montantCompte(f).change).sort((a, b) => String(a.date).localeCompare(String(b.date)));
@@ -200,8 +201,8 @@ function rapprocherReleve(lignes, { devise = "MAD" } = {}) {
         else {
           const proches = siennes.filter((f) => frais(montantCompte(f).m, ligne.montant));
           const changees = possibles.filter((f) => f.clientId === client.id && montantCompte(f).change && Math.abs(montantCompte(f).m - ligne.montant) <= montantCompte(f).m * 0.04);
-          if (proches.length === 1) { const e = frais(montantCompte(proches[0]).m, ligne.montant); p = { statut: "probable", force: 4, factureIds: [proches[0].id], raison: `${client.nom}, ${fmt(e, 2)} ${devise} de moins que ${proches[0].numero} : frais bancaires ?`, ecart: e }; }
-          else if (changees.length === 1) p = { statut: "probable", force: 4, factureIds: [changees[0].id], raison: `${client.nom}, ${changees[0].numero} en ${devise === "MAD" ? "euros payée en dirhams" : "dirhams payée en euros"} (≈ ${fmt(montantCompte(changees[0]).m, 2)} ${devise} au taux des réglages) : vérifier le change`, ecart: arrondiBanque(montantCompte(changees[0]).m - ligne.montant) };
+          if (proches.length === 1) { const e = frais(montantCompte(proches[0]).m, ligne.montant); p = { statut: "probable", force: 4, nature: "frais", factureIds: [proches[0].id], raison: `${client.nom}, ${fmt(e, 2)} ${devise} de moins que ${proches[0].numero} : frais bancaires ?`, ecart: e }; }
+          else if (changees.length === 1) p = { statut: "probable", force: 4, nature: "change", factureIds: [changees[0].id], raison: `${client.nom}, ${changees[0].numero} en ${devise === "MAD" ? "euros payée en dirhams" : "dirhams payée en euros"} (≈ ${fmt(montantCompte(changees[0]).m, 2)} ${devise} au taux des réglages) : vérifier le change`, ecart: arrondiBanque(montantCompte(changees[0]).m - ligne.montant) };
         }
       }
     }
@@ -222,15 +223,24 @@ function rapprocherReleve(lignes, { devise = "MAD" } = {}) {
   return { propositions, debits: lignes.filter((l) => l.montant < 0).length, credits: credits.length };
 }
 /**
- * Marque payées les factures retenues : [{ ligne, factureIds, mode, ecart }]. Date de paiement = date de l'opération.
- * Chaque ligne rapprochée est retenue (S.rapprochements) pour ne pas être reproposée. Renvoie le nombre de factures marquées.
+ * Enregistre les encaissements retenus : [{ ligne, factureIds, mode, nature, devise }], à la date de l'opération.
+ * nature : « exact » (soldée), « frais » (soldée, l'écart noté en frais bancaires), « partiel » (le reste reste dû), « change » (soldée,
+ * montant reçu dans l'autre devise noté). Plusieurs factures : chacune soldée. Chaque ligne est retenue pour ne pas être reproposée.
+ * Renvoie le nombre de factures qui ont reçu un encaissement.
  */
 function appliquerRapprochement(retenus, maintenant = Date.now()) {
   S.rapprochements ||= []; let n = 0;
   for (const r of retenus || []) {
-    const fs = (r.factureIds || []).map((id) => parId(S.factures, id)).filter((f) => f && f.statut !== "payee"); if (!fs.length) continue;
-    for (const f of fs) { Object.assign(f, { statut: "payee", datePaiement: r.ligne.date, mode: r.mode || "virement", paiement: { source: "releve", libelle: r.ligne.libelle.slice(0, 160), montant: r.ligne.montant, ...(fs.length > 1 ? { groupe: fs.length } : {}), ...(r.ecart ? { ecart: r.ecart } : {}) } }); n++; }
-    S.rapprochements.push({ ligneId: r.ligne.id, date: r.ligne.date, montant: r.ligne.montant, libelle: r.ligne.libelle.slice(0, 160), factureIds: fs.map((f) => f.id), le: new Date(maintenant).toISOString() });
+    const fs = (r.factureIds || []).map((id) => parId(S.factures, id)).filter(factureOuverte); if (!fs.length) continue;
+    const lib = String(r.ligne.libelle || "").slice(0, 160), base = { date: r.ligne.date, mode: r.mode || "virement", source: "releve", libelle: lib };
+    if (fs.length > 1) for (const f of fs) { if (enregistrerPaiement(f, { ...base, montant: resteFacture(f) }).ok) n++; }
+    else {
+      const f = fs[0], reste = resteFacture(f);
+      const x = r.nature === "change" ? enregistrerPaiement(f, { ...base, montant: reste, libelle: `${lib} — reçu ${fmt(r.ligne.montant, 2)} ${r.devise === "EUR" ? "€" : "MAD"}`.slice(0, 160) })
+        : enregistrerPaiement(f, { ...base, montant: Math.min(r.ligne.montant, reste), solder: r.nature === "frais", motifEcart: "frais" });
+      if (x.ok) n++;
+    }
+    S.rapprochements.push({ id: r.ligne.id, ligneId: r.ligne.id, date: r.ligne.date, montant: r.ligne.montant, libelle: lib, factureIds: fs.map((f) => f.id), le: new Date(maintenant).toISOString() });
   }
   S.rapprochements = S.rapprochements.slice(-3000);
   return n;

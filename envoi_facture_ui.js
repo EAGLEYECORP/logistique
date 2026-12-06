@@ -32,6 +32,25 @@ async function blobPreuvePdf(v) {
   return octets ? new Blob([octets], { type: "application/pdf" }) : null;
 }
 /** Facture en PDF (Blob). */
+async function blobAvoirPdf(a) { return new Blob([pdfAvoir(a, { logo: await logoPourPdf() })], { type: "application/pdf" }); }
+async function telechargerAvoirPdf(a) { const b = await blobAvoirPdf(a); telecharger(`${a.numero}.pdf`, new Uint8Array(await b.arrayBuffer()), "application/pdf"); }
+/** Envoie un avoir au client : relais (e-mail), partage du téléphone, ou messagerie. */
+async function envoyerAvoir(a) {
+  const cl = parId(S.clients, a.clientId) || {}, t = texteEnvoiAvoir(a), pdf = await blobAvoirPdf(a), caps = typeof canauxRelais === "function" ? await canauxRelais() : [];
+  const parRelais = caps.includes("email"), partage = !!navigator.canShare && navigator.canShare({ files: [new File(["x"], "x.txt", { type: "text/plain" })] });
+  const r = await modale({ titre: `Envoyer ${a.numero} — ${nomClient(a.clientId)}`, valider: parRelais ? "Envoyer l'e-mail" : partage ? "Partager (e-mail, WhatsApp…)" : "Préparer l'e-mail", corps: `
+    <div class="form-grid"><label class="f full">À<input type="email" name="a" value="${esc(cl.email || "")}" ${parRelais ? "required" : ""} placeholder="adresse du client"></label>
+      <label class="f full">Objet<input name="sujet" value="${esc(t.sujet)}"></label></div>
+    <label class="f full" style="margin-top:8px">Message<textarea name="texte" rows="7">${esc(t.texte)}</textarea></label>
+    <p class="hint">Pièce jointe : ${esc(a.numero)}.pdf · ${tailleLisible(pdf.size)}.</p>` });
+  if (!r) return;
+  try {
+    if (parRelais) { await partageAppel("POST", "/api/notifications/document", { a: String(r.a || "").trim(), sujet: r.sujet, texte: r.texte, pieces: [{ nom: `${a.numero}.pdf`, type: "application/pdf", base64: await blobEnBase64(pdf) }] }); a.envoi = { date: new Date().toISOString(), a: String(r.a).trim(), via: "relais" }; }
+    else if (partage) { await navigator.share({ title: r.sujet, text: r.texte, files: [new File([pdf], `${a.numero}.pdf`, { type: "application/pdf" })] }); a.envoi = { date: new Date().toISOString(), a: String(r.a || "").trim(), via: "partage" }; }
+    else { location.href = `mailto:${encodeURIComponent(String(r.a || ""))}?subject=${encodeURIComponent(r.sujet)}&body=${encodeURIComponent(r.texte)}`; await telechargerAvoirPdf(a); a.envoi = { date: new Date().toISOString(), a: String(r.a || "").trim(), via: "messagerie" }; }
+  } catch (e) { if (e?.name === "AbortError") return; return toast(`Envoi impossible : ${e.message}`, "danger"); }
+  sauver(); toast(`${a.numero} envoyé${a.envoi.via === "relais" ? ` à ${a.envoi.a}` : ""}`); rafraichir();
+}
 async function blobFacturePdf(f) { return new Blob([pdfFacture(f, { logo: await logoPourPdf() })], { type: "application/pdf" }); }
 async function telechargerFacturePdf(f) { const b = await blobFacturePdf(f); telecharger(`${f.numero}.pdf`, new Uint8Array(await b.arrayBuffer()), "application/pdf"); }
 async function piecesFacture(f) {
@@ -80,13 +99,13 @@ async function envoyerFacture(f) {
   sauver(); toast(`${f.numero} envoyée${f.envoi.via === "relais" ? ` à ${f.envoi.a} (${f.envoi.pieces} pièce${f.envoi.pieces > 1 ? "s" : ""} jointe${f.envoi.pieces > 1 ? "s" : ""})` : ""}`); rafraichir();
 }
 function infoEnvoiFacture(f) {
-  const r = prochainesRelances(f), env = f.envoi ? `envoyée le ${dateFr(f.envoi.date.slice(0, 10))}` : f.statut !== "payee" ? "pas encore envoyée" : "";
-  const rel = f.statut === "payee" ? "" : f.sansRelance || parId(S.clients, f.clientId)?.sansRelance ? "relances suspendues" : r.length ? `relance ${r[0].j < 0 ? "J" + r[0].j : "J+" + r[0].j} le ${dateFr(r[0].date)}${S.params.relancesAuto ? " (e-mail)" : ""}` : "";
+  const r = prochainesRelances(f), env = f.envoi ? `envoyée le ${dateFr(f.envoi.date.slice(0, 10))}` : factureOuverte(f) ? "pas encore envoyée" : "";
+  const rel = !factureOuverte(f) ? "" : f.sansRelance || parId(S.clients, f.clientId)?.sansRelance ? "relances suspendues" : r.length ? `relance ${r[0].j < 0 ? "J" + r[0].j : "J+" + r[0].j} le ${dateFr(r[0].date)}${S.params.relancesAuto ? " (e-mail)" : ""}` : "";
   return env || rel ? `<span class="sub">${[env, rel].filter(Boolean).map(esc).join(" · ")}</span>` : "";
 }
 function actionsEnvoiFacture(f) {
   const pdf = btn("facture-pdf", "PDF", { id: f.id, icone: "download", cls: "btn ghost sm", titre: "Télécharger la facture en PDF" });
-  if (f.statut === "payee") return pdf;
+  if (!factureOuverte(f)) return pdf;
   return `${pdf}${btn("envoyer-facture", f.envoi ? "Renvoyer" : "Envoyer", { id: f.id, icone: "upload", cls: `btn ${f.envoi ? "ghost " : ""}sm` })}${btn("relances-facture", f.sansRelance ? "Reprendre les relances" : "Suspendre les relances", { id: f.id, cls: "btn ghost sm" })}`;
 }
 

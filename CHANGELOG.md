@@ -1,5 +1,20 @@
 # Changelog
 
+## 5.24.0 — Avoirs et encaissements partiels
+
+- **Encaisser une partie d'une facture** : « Encaisser » propose le reste dû ; un montant plus petit est un **acompte** (la facture reste à encaisser, ses relances continuent sur le reste) ou **solde la facture** avec un écart abandonné (frais bancaires, écart de change, petit reliquat). Mode (virement, chèque, LCN, espèces) et référence. « Détail » liste les encaissements et les avoirs d'une facture ; « Retirer » efface un encaissement saisi par erreur.
+- **Le reste dû partout** : statut « Partiellement payée », montant « réglé · avoir · reste » sous chaque facture, encours clients, relances (« 11 400,00 MAD — reste dû : 6 400,00 MAD »), trésorerie prévue, « Encaissé 30 jours » (acomptes compris, écarts exclus), alertes, fiche du voyage, PDF et impression (« Déjà réglé · Avoir · Reste à payer »).
+- **Avoirs** (AV-2026-0001…), depuis le bouton « Avoir » d'une facture :
+  - **total** : annule la facture (statut « Annulée ») ; ses voyages et commandes redeviennent « à facturer » pour refaire une facture juste — ou non, si le transport ne doit pas être refacturé (l'avoir est alors retiré du chiffre d'affaires) ;
+  - **partiel** : remise, litige, erreur — montant HT, motif, libellé ; à la TVA de la facture ; **retiré du chiffre d'affaires et de la marge** des voyages ou commandes de la facture, au prorata de leur prix (le prix affiché ne bouge pas : « Avoirs accordés » apparaît dans le coût du voyage) ;
+  - en PDF, à l'impression, et **envoyé au client** comme une facture (relais, partage du téléphone ou messagerie), dans sa langue, avec le reste à régler ;
+  - onglet **« Avoirs »** sur la page Factures, et onglet « Annulées » quand il y en a.
+- **Numérotation continue** (article 145 du CGI) : une facture ne se supprime plus si elle a été envoyée, réglée, créditée, ou si ce n'est pas la dernière de l'année — l'application propose l'avoir à la place. Même règle pour un avoir.
+- **Avoir après paiement** : le trop-perçu est affiché (à rembourser ou à déduire) et retiré de l'encours du client.
+- **Rapprochement bancaire** : il compare au reste dû ; un virement plus petit qui cite la facture devient un **acompte** (le reste reste dû) ; quelques dizaines de dirhams en moins soldent la facture avec l'écart noté en frais bancaires.
+- Factures payées avant cette version : elles restent payées (paiement du total à la date enregistrée), rien n'est réécrit. Export CSV : avoirs et encaissements ajoutés.
+- Mode multi-utilisateur : avoirs et historique du rapprochement bancaire enregistrés sur le serveur (droits du groupe « Factures ») — l'historique du rapprochement ne l'était pas.
+
 ## 5.23.0 — Heure du Maroc : UTC depuis le 20 septembre 2026
 
 - **Le Maroc est revenu à l'heure GMT (UTC) le 20 septembre 2026** (décret n° 2.26.530, Bulletin officiel n° 7521 du 29 juin 2026), pour toute l'année et sans changement au ramadan. L'application supposait encore UTC+1 : **depuis cette date, ses heures « du Maroc » avaient une heure d'écart**. C'est corrigé partout :

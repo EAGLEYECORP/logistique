@@ -58,7 +58,7 @@ function blocRetour(v) {
     const fac = factureDeCommande(r), e = fac && etatFacture(fac), cv = coutVoyage(v);
     return `<div class="section-title">Chargement de retour</div><div class="trav retour-charge"><div><strong>${esc(r.ref)} · ${esc(nomClient(r.clientId))}</strong>
       <span class="sub">${esc(lieu(r.origine, r.paysOrigine))} → ${esc(lieu(r.destination, r.paysDest))}${r.marchandise ? " · " + esc(r.marchandise) : ""} · chargement le ${dateFr(r.dateChargement)}${r.cmr ? " · CMR " + esc(r.cmr) : ""}</span>
-      <span class="sub fin">${fmtDevise(r.prix, r.devise)}${r.devise === "EUR" ? ` (${fmt(cv.prixRetour)} MAD)` : ""} · ${badge(libStatutCmd(r.statut), niveauStatut?.[r.statut] || "neutral")}${fac ? ` · facture ${esc(fac.numero)} ${badge(e.code === "payee" ? "Payée" : e.code === "retard" ? "En retard" : "À encaisser", e.niveau)}` : r.statut === "livre" ? ` · ${badge("à facturer", "warn")}` : ""}</span></div>
+      <span class="sub fin">${fmtDevise(r.prix, r.devise)}${r.devise === "EUR" ? ` (${fmt(cv.prixRetour)} MAD)` : ""} · ${badge(libStatutCmd(r.statut), niveauStatut?.[r.statut] || "neutral")}${fac ? ` · facture ${esc(fac.numero)} ${badge(e.lib, e.niveau)}` : r.statut === "livre" ? ` · ${badge("à facturer", "warn")}` : ""}</span></div>
       <div class="r">${r.statut === "livre" && !fac ? btn("retour-facturer", "Facturer le retour", { id: v.id, icone: "receipt", cls: "btn sm" }) : ""}${btn("retour-modifier", "Modifier", { id: v.id, cls: "btn ghost sm" })}${btn("retour-retirer", "Retirer", { id: v.id, cls: "btn ghost sm", titre: "Retirer cette commande du voyage (elle redevient une commande libre)" })}</div></div>`;
   }
   const s = typeof seuilRetour === "function" ? seuilRetour(v) : null;
@@ -70,7 +70,7 @@ function blocFactureRetour(v) {
   const r = v.statut === "annule" ? null : commandeRetour(v); if (!r) return "";
   const f = factureDeCommande(r), e = f && etatFacture(f);
   if (f) return `<div class="trav fin"><div><strong>Retour · facture ${esc(f.numero)} · ${fmtDevise(totauxFacture(f).ttc, f.devise)} TTC</strong><span class="sub">${esc(r.ref)} · ${esc(nomClient(r.clientId))} · ${esc(e.texte)}</span>${typeof infoEnvoiFacture === "function" ? infoEnvoiFacture(f) : ""}</div>
-    <div class="r">${badge(e.code === "payee" ? "Payée" : e.code === "retard" ? "En retard" : "À encaisser", e.niveau)}<div class="row">${typeof boutonsFactureVoyage === "function" ? boutonsFactureVoyage(f) : ""}</div></div></div>`;
+    <div class="r">${badge(e.lib, e.niveau)}<div class="row">${typeof boutonsFactureVoyage === "function" ? boutonsFactureVoyage(f) : ""}</div></div></div>`;
   return `<div class="trav fin ${r.statut === "livre" ? "a-facturer" : ""}"><div><strong>Retour · ${esc(r.ref)} · ${fmtDevise(r.prix, r.devise)}</strong><span class="sub">${esc(nomClient(r.clientId))} · ${r.statut === "livre" ? "livré, pas encore facturé" : "à facturer une fois livré"}</span></div>
     <div class="r">${r.statut === "livre" ? btn("retour-facturer", "Facturer le retour", { id: v.id, icone: "receipt", cls: "btn sm" }) : ""}</div></div>`;
 }

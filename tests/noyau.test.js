@@ -10,7 +10,7 @@ const ctx = vm.createContext({
   console, crypto: globalThis.crypto, TextEncoder, TextDecoder, Uint8Array, Uint32Array, ArrayBuffer, DataView, Blob, Response,
   setTimeout, clearTimeout, indexedDB: undefined,
 });
-for (const f of ["data.js", "noyau.js", "aller_retour.js", "lecture_commande.js", "boite.js", "documents_commande.js", "pieces_demande.js", "quais.js", "quais_gps.js", "fret_retour.js", "devis.js", "plein.js", "relances.js", "pdf.js", "facture_pdf.js", "preuve_pdf.js", "adm.js", "gps.js", "conformite.js", "pilotage.js", "couts.js", "rentabilite.js", "capture.js", "tresorerie.js", "rapprochement.js", "investissement.js", "anomalies.js", "optimisation.js", "journal.js", "prevision.js", "jalons_notifications.js", "comptes.js", "planning.js", "portuaire.js", "passages.js", "ports_gps.js", "fiche.js", "liens.js", "itineraire.js", "coupures.js", "veille_relais.js", "resume_client.js", "mise_en_service.js", "dictee.js", "creneaux.js", "prixjour.js", "ia.js", "stockage.js", "sauvegarde.js"]) vm.runInContext(fs.readFileSync(path.join(racine, f), "utf8"), ctx, { filename: f });
+for (const f of ["data.js", "noyau.js", "aller_retour.js", "lecture_commande.js", "boite.js", "documents_commande.js", "pieces_demande.js", "quais.js", "quais_gps.js", "fret_retour.js", "devis.js", "plein.js", "relances.js", "encaissements.js", "pdf.js", "facture_pdf.js", "impression.js", "preuve_pdf.js", "adm.js", "gps.js", "conformite.js", "pilotage.js", "couts.js", "rentabilite.js", "capture.js", "tresorerie.js", "rapprochement.js", "investissement.js", "anomalies.js", "optimisation.js", "journal.js", "prevision.js", "jalons_notifications.js", "comptes.js", "planning.js", "portuaire.js", "passages.js", "ports_gps.js", "fiche.js", "liens.js", "itineraire.js", "coupures.js", "veille_relais.js", "resume_client.js", "mise_en_service.js", "dictee.js", "creneaux.js", "prixjour.js", "ia.js", "stockage.js", "sauvegarde.js"]) vm.runInContext(fs.readFileSync(path.join(racine, f), "utf8"), ctx, { filename: f });
 vm.runInContext("function libIntervention(t) { return t; }", ctx); // défini par app.js (interface)
 // N.xxx lit n'importe quelle déclaration de premier niveau ; N.S = … remplace l'état.
 const N = new Proxy({}, {
@@ -1987,7 +1987,7 @@ test("étapes à notifier automatiquement : récentes, routage automatique, une 
 
 test("schéma 8 : migration sans perte, routage vide = routage par défaut", () => {
   const r = N.migrer({ meta: { version: 7 }, voyages: [{ id: "v1", lignesCout: [{ id: "l" }] }], chargesGenerales: [{ id: "g" }] });
-  assert.strictEqual(r.etat.meta.version, 8); assert.deepStrictEqual([...r.etat.routageJalons], []); assert.deepStrictEqual([...r.etat.notificationsApp], []); assert.deepStrictEqual(JSON.parse(JSON.stringify(r.etat.notifsEtat)), { annulees: {}, reports: {} });
+  assert.strictEqual(r.etat.meta.version, N.VERSION_SCHEMA); assert.ok(N.VERSION_SCHEMA >= 8); assert.deepStrictEqual([...r.etat.routageJalons], []); assert.deepStrictEqual([...r.etat.notificationsApp], []); assert.deepStrictEqual(JSON.parse(JSON.stringify(r.etat.notifsEtat)), { annulees: {}, reports: {} });
   assert.strictEqual(r.etat.voyages[0].lignesCout.length, 1); assert.strictEqual(r.etat.chargesGenerales.length, 1);
   const k = N.migrer({ meta: { version: 7 }, notifsEtat: { annulees: { a: "x" } } }); assert.strictEqual(k.etat.notifsEtat.annulees.a, "x");
 });
@@ -1999,7 +1999,7 @@ test("arabe : chaque libellé fixe des écrans de direction, d'opérations, de r
   const c = vm.createContext({}); vm.runInContext(code + ";this.AR = AR; this.traduireTexte = traduireTexte;", c);
   const pats = [/section-title"[^>]*>([^<$]+?)(?: · \$\{|<\/)/g, /<h2>([^<$]+?)(?:<\/h2>| · \$\{)/g, /\btitre: "([^"]+)"/g, /\bsous: "([^"]+)"/g, /class="l">(?:\$\{ic\("[a-z]+"\)\} )?([^<$]+)<\/div>/g, /\bbtn\("[a-z-]+", "([^"$]+)"/g, /<div class="groupe">([^<$]+?)(?: · |<)/g, /<th(?: class="r")?>([^<$]+)<\/th>/g];
   const manquants = new Set(), vus = new Set();
-  for (const f of ["direction.js", "operations.js", "notifier.js", "cockpit.js", "marge.js", "depenses.js", "calendrier.js", "passages_ui.js", "aller_retour_ui.js", "lecture_commande_ui.js", "documents_commande_ui.js", "quais_ui.js", "fret_retour_ui.js", "devis_ui.js", "plein_ui.js", "envoi_facture_ui.js", "relais_ui.js", "ports_gps_ui.js", "fiche_ui.js", "factures_voyages.js", "boite_ui.js", "liens_ui.js", "itineraire_ui.js", "coupures_ui.js", "creneaux_ui.js", "chauffeur_ui.js", "rapprochement_ui.js"]) {
+  for (const f of ["direction.js", "operations.js", "notifier.js", "cockpit.js", "marge.js", "depenses.js", "calendrier.js", "passages_ui.js", "aller_retour_ui.js", "lecture_commande_ui.js", "documents_commande_ui.js", "quais_ui.js", "fret_retour_ui.js", "devis_ui.js", "plein_ui.js", "envoi_facture_ui.js", "relais_ui.js", "ports_gps_ui.js", "fiche_ui.js", "factures_voyages.js", "boite_ui.js", "liens_ui.js", "itineraire_ui.js", "coupures_ui.js", "creneaux_ui.js", "chauffeur_ui.js", "rapprochement_ui.js", "encaissements_ui.js"]) {
     const s = fs.readFileSync(path.join(racine, f), "utf8");
     for (const p of pats) for (const m of s.matchAll(p)) { const t = m[1].trim(); if (!t || /[{}]/.test(t) || !/[a-zé]/i.test(t)) continue; vus.add(t); if (!c.AR[t]) manquants.add(`${f} : ${t}`); }
   }
@@ -3375,10 +3375,11 @@ test("rapprochement bancaire : numéro cité, client reconnu (même tronqué), p
   // compte en euros
   const eur = N.rapprocherReleve([L("k", "2026-11-25", "TRANSFER LOGISTICA IBERIA SL", 1900)], { devise: "EUR" }).propositions[0]; assert.deepStrictEqual([eur.statut, [...eur.factureIds]], ["sur", ["f5"]]);
   // validation : payées à la date de l'opération, écart gardé, ligne retenue pour la suite
-  const n = N.appliquerRapprochement([p("a"), p("b"), p("c")].map((x) => ({ ligne: x.ligne, factureIds: x.factureIds, mode: x.mode, ecart: x.ecart })));
+  const n = N.appliquerRapprochement([p("a"), p("b"), p("c")].map((x) => ({ ligne: x.ligne, factureIds: x.factureIds, mode: x.mode, ecart: x.ecart, nature: x.nature, devise: "MAD" })));
   assert.strictEqual(n, 4); const f = (id) => N.S.factures.find((x) => x.id === id);
   assert.deepStrictEqual(["f1", "f2", "f3", "f4"].map((id) => [f(id).statut, f(id).datePaiement, f(id).mode]), [["payee", "2026-11-24", "virement"], ["payee", "2026-11-24", "virement"], ["payee", "2026-11-24", "virement"], ["payee", "2026-11-25", "virement"]]);
-  assert.strictEqual(f("f4").paiement.ecart, 15); assert.strictEqual(f("f2").paiement.groupe, 2); assert.strictEqual(f("f1").paiement.source, "releve");
+  assert.strictEqual(p("c").nature, "frais"); assert.deepStrictEqual(JSON.parse(JSON.stringify(f("f4").paiements.map((x) => [x.montant, x.mode, x.motif || ""]))), [[7985, "virement", ""], [15, "ecart", "frais"]], "frais bancaires : soldée, l'écart noté");
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(f("f2").paiements.map((x) => [x.montant, x.source]))), [[5000, "releve"]], "paiement groupé : chaque facture soldée de son reste"); assert.strictEqual(f("f1").paiements[0].source, "releve");
   assert.strictEqual(N.S.rapprochements.length, 3);
   const r2 = N.rapprocherReleve(lignes, { devise: "MAD" }), p2 = (id) => r2.propositions.find((x) => x.ligne.id === id);
   assert.deepStrictEqual(["a", "b", "c"].map((id) => p2(id).statut), ["deja", "deja", "deja"], "relevé réimporté : lignes déjà rapprochées écartées");
@@ -3405,6 +3406,104 @@ test("heure du Maroc : UTC depuis le 20/09/2026 (décret 2.26.530), UTC+1 avant 
   // la table de l'application et la base des fuseaux horaires (si celle de la machine connaît le décret de 2026) disent la même chose
   const f = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Casablanca", timeZoneName: "shortOffset" }), off = (t) => { const v = f.formatToParts(new Date(t)).find((x) => x.type === "timeZoneName").value.replace("GMT", ""); return (v ? Number(v) : 0) * H; };
   if (off(Date.parse("2026-11-01T12:00:00Z")) === 0) for (let t = Date.parse("2018-07-01T00:00:00Z"); t < Date.parse("2028-01-01T00:00:00Z"); t += 6 * H) assert.strictEqual(N.decalageMaroc(t), off(t), new Date(t).toISOString());
+});
+
+const sp = (t) => String(t ?? "").replace(/[\u202f\u00a0]/g, " "); // espaces fines des nombres à la française
+test("encaissements : acompte (le reste reste dû, relancé, en trésorerie et en encours), facture soldée avec écart de frais, retrait d'un encaissement, facture payée avant la v5.24", () => {
+  N.S.clients = [{ id: "k1", nom: "Souss Export", email: "a@souss.ma" }]; N.S.params.tauxEUR = 10.8;
+  const F = (id, numero, ht, o = {}) => ({ id, numero, clientId: "k1", commandeIds: [], date: "2026-11-02", echeance: "2027-01-15", devise: "MAD", tva: 14, statut: "emise", lignes: [{ designation: "Transport", montant: ht }], ...o });
+  const f = F("f1", "FAC-2026-0012", 10000); N.S.factures = [f];
+  assert.strictEqual(N.resteFacture(f), 11400); assert.strictEqual(N.factureOuverte(f), true);
+  // erreurs
+  assert.match(N.enregistrerPaiement(f, { montant: 0 }).erreur, /Montant/); assert.match(sp(N.enregistrerPaiement(f, { montant: 12000, date: "2026-11-10" }).erreur), /Plus que le reste dû \(11 400,00 MAD\)/);
+  assert.match(N.enregistrerPaiement(f, { montant: 100, date: "10/11/2026" }).erreur, /Date/);
+  // acompte
+  let r = N.enregistrerPaiement(f, { montant: 5000, date: "2026-11-10", mode: "cheque", ref: "CHQ 4512" });
+  assert.strictEqual(r.ok, true); assert.strictEqual(N.resteFacture(f), 6400); assert.strictEqual(f.statut, "emise"); assert.strictEqual(f.datePaiement, undefined);
+  let e = N.etatFacture(f); assert.strictEqual(e.lib, "Partiellement payée"); assert.match(sp(e.texte), /reste 6 400,00 MAD sur 11 400,00 MAD/);
+  assert.deepStrictEqual({ ...N.encoursClients() }, { total: 6400, retard: 0 }, "encours : le reste dû");
+  assert.match(sp(N.texteRelance(f, 7).texte), /facture FAC-2026-0012 de 11 400,00 MAD \(reste dû : 6 400,00 MAD\)/); assert.ok(N.factureARelancer(f));
+  const tr = N.previsionsTresorerie(90, { depart: "2026-12-20", solde: 0 }); assert.strictEqual(tr.total_entrees, 6400, "trésorerie : le reste dû à l'échéance");
+  assert.strictEqual(N.encaisseEntre("2026-11-01", "2026-11-30"), 5000);
+  // soldée avec un écart (frais bancaires)
+  r = N.enregistrerPaiement(f, { montant: 6385, date: "2026-11-20", solder: true, motifEcart: "frais" });
+  assert.strictEqual(f.statut, "payee"); assert.strictEqual(f.datePaiement, "2026-11-20"); assert.strictEqual(f.mode, "virement"); assert.strictEqual(r.ecart.montant, 15); assert.strictEqual(N.resteFacture(f), 0);
+  assert.strictEqual(N.encaisseEntre("2026-11-01", "2026-11-30"), 11385, "l'écart abandonné n'est pas de l'argent reçu"); assert.strictEqual(N.factureARelancer(f), false); assert.strictEqual(N.etatFacture(f).lib, "Payée");
+  assert.match(N.enregistrerPaiement(f, { montant: 1, date: "2026-11-21" }).erreur, /plus rien à encaisser/);
+  // retrait d'un encaissement saisi par erreur
+  assert.strictEqual(N.retirerPaiement(f, r.ecart.id), true); assert.strictEqual(f.statut, "emise"); assert.strictEqual(N.resteFacture(f), 15);
+  // facture payée avant la v5.24 : encaissement implicite du total, retirable
+  const g = F("f2", "FAC-2026-0010", 1000, { statut: "payee", datePaiement: "2026-10-30", mode: "virement" }); N.S.factures.push(g);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(N.paiementsDe(g).map((x) => [x.montant, x.date, !!x.implicite]))), [[1140, "2026-10-30", true]]); assert.strictEqual(N.resteFacture(g), 0); assert.strictEqual(N.factureOuverte(g), false);
+  assert.strictEqual(N.retirerPaiement(g, "f2:total"), true); assert.strictEqual(g.statut, "emise"); assert.strictEqual(N.resteFacture(g), 1140);
+});
+
+test("avoirs : partiel (remise retirée du chiffre d'affaires du voyage), total qui annule et libère les voyages, total sans refacturation, trop-perçu, numérotation et suppression", () => {
+  N.S.clients = [{ id: "k1", nom: "Souss Export" }];
+  N.S.voyages = [{ id: "v1", ref: "V-1", clientId: "k1", statut: "termine", prix: 20000, devise: "MAD", dateDepart: "2026-11-01", lignesCout: [], factureId: "f1" }, { id: "v2", ref: "V-2", clientId: "k1", statut: "termine", prix: 10000, devise: "MAD", dateDepart: "2026-11-03", lignesCout: [], factureId: "f1" }];
+  N.S.commandes = [{ id: "c9", ref: "CMD-9", clientId: "k1", statut: "livre", prix: 5000, devise: "MAD", factureId: "f2", dateLivraison: "2026-11-05" }];
+  const f = { id: "f1", numero: "FAC-2026-0020", clientId: "k1", commandeIds: [], voyageIds: [], date: "2026-11-05", echeance: "2026-12-05", devise: "MAD", tva: 0, statut: "emise", lignes: [{ designation: "V-1", montant: 20000 }, { designation: "V-2", montant: 10000 }] };
+  const f2 = { id: "f2", numero: "FAC-2026-0021", clientId: "k1", commandeIds: ["c9"], date: "2026-11-06", echeance: "2026-12-06", devise: "MAD", tva: 20, statut: "emise", lignes: [{ designation: "CMD-9", montant: 5000 }] };
+  N.S.factures = [f, f2]; N.S.avoirs = [];
+  // partiel : 3 000 HT de remise, réparti au prorata des voyages (2/3, 1/3)
+  assert.match(sp(N.creerAvoir(f, { montantHT: 40000, date: "2026-11-10" }).erreur), /Au plus 30 000,00 MAD HT/); assert.match(N.creerAvoir(f, { montantHT: 100, date: "2026-11-01" }).erreur, /précéder sa facture/);
+  let r = N.creerAvoir(f, { montantHT: 3000, motif: "litige", designation: "Remise retard de livraison", date: "2026-11-10" }), a = r.avoir;
+  assert.strictEqual(a.numero, "AV-2026-0001"); assert.strictEqual(N.totauxFacture(a).ttc, 3000); assert.strictEqual(N.resteFacture(f), 27000); assert.strictEqual(f.statut, "emise");
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(a.affectations)), [{ type: "voyage", id: "v1", ht: 2000 }, { type: "voyage", id: "v2", ht: 1000 }]);
+  assert.strictEqual(N.coutVoyage(N.S.voyages[0]).avoirs, 2000); assert.strictEqual(N.coutVoyage(N.S.voyages[0]).prix, 20000, "le prix affiché ne bouge pas"); assert.strictEqual(N.margeVoyage("v1").revenu, 18000, "le chiffre d'affaires, si");
+  assert.strictEqual(N.partsVoyage(N.S.voyages[1])[0].ca, 9000);
+  // commande : avoir sur une facture de commande (TVA 20 %)
+  r = N.creerAvoir(f2, { montantHT: 500, date: "2026-11-12" }); assert.strictEqual(r.avoir.numero, "AV-2026-0002"); assert.strictEqual(N.totauxFacture(r.avoir).ttc, 600); assert.strictEqual(N.margeCommande(N.S.commandes[0]).prix, 4500);
+  // total qui annule ce qui reste et libère les voyages (pour une facture juste)
+  r = N.creerAvoir(f, { total: true, date: "2026-11-15" });
+  assert.strictEqual(r.avoir.lignes.length, 1); assert.strictEqual(N.totauxFacture(r.avoir).ttc, 27000, "le solde non encore crédité"); assert.strictEqual(f.statut, "annulee"); assert.strictEqual(N.resteFacture(f), 0);
+  assert.strictEqual(N.factureDuVoyage(N.S.voyages[0]), null, "voyage à refacturer"); assert.deepStrictEqual(JSON.parse(JSON.stringify(r.avoir.affectations)), [], "rien retiré du CA : la nouvelle facture le portera");
+  assert.strictEqual(N.etatFacture(f).lib, "Annulée"); assert.match(N.etatFacture(f).texte, /AV-2026-0001, AV-2026-0003/); assert.strictEqual(N.factureARelancer(f), false); assert.strictEqual(N.factureOuverte(f), false);
+  assert.match(N.creerAvoir(f, { montantHT: 1 }).erreur, /déjà annulée/);
+  // suppression : seulement le dernier avoir non envoyé ; rétablit les liens
+  assert.strictEqual(N.suppressionAvoirPermise(N.S.avoirs[0]).ok, false); assert.strictEqual(N.supprimerAvoir(r.avoir), true);
+  assert.strictEqual(N.S.voyages[0].factureId, "f1"); assert.strictEqual(f.statut, "emise"); assert.strictEqual(N.resteFacture(f), 27000);
+  // total sans refacturation (transport annulé) : retiré du chiffre d'affaires
+  r = N.creerAvoir(f, { total: true, liberer: false, motif: "annulation", date: "2026-11-16" }); assert.strictEqual(N.margeVoyage("v1").revenu, 0); assert.strictEqual(N.S.voyages[0].factureId, "f1");
+  // trop-perçu : avoir après paiement complet
+  N.enregistrerPaiement(f2, { montant: N.resteFacture(f2), date: "2026-11-20" }); assert.strictEqual(f2.statut, "payee");
+  N.creerAvoir(f2, { montantHT: 1000, date: "2026-11-22" }); assert.strictEqual(N.tropPercu(f2), 1200); assert.strictEqual(f2.statut, "payee"); assert.match(sp(N.etatFacture(f2).texte), /trop-perçu 1 200,00 MAD à rembourser ou déduire/);
+  // suppression d'une facture : numérotation continue
+  const f3 = { id: "f3", numero: "FAC-2026-0022", clientId: "k1", date: "2026-11-25", devise: "MAD", tva: 0, statut: "emise", lignes: [{ designation: "x", montant: 10 }] }; N.S.factures.push(f3);
+  assert.strictEqual(N.suppressionFacturePermise(f3).ok, true); assert.match(N.suppressionFacturePermise(f2).raison, /déjà un encaissement/);
+  assert.match(N.suppressionFacturePermise({ ...f3, envoi: { date: "2026-11-25T10:00:00Z" } }).raison, /envoyée/);
+  const f0 = { id: "f0", numero: "FAC-2026-0019", clientId: "k1", date: "2026-11-01", devise: "MAD", tva: 0, statut: "emise", lignes: [{ designation: "x", montant: 10 }] }; N.S.factures.push(f0);
+  assert.match(N.suppressionFacturePermise(f0).raison, /pas la dernière facture de l'année/);
+  // migration : l'historique du rapprochement reçoit un identifiant (stockage du serveur)
+  const m = N.migrer({ meta: { version: 8 }, rapprochements: [{ ligneId: "x1", montant: 5 }] }).etat; assert.deepStrictEqual([m.rapprochements[0].id, m.avoirs.length, m.meta.version], ["x1", 0, N.VERSION_SCHEMA]);
+});
+
+test("avoir en PDF et imprimé : mot AVOIR, facture d'origine, motif ; facture réglée en partie : déjà réglé, avoir, reste à payer ; facture annulée", () => {
+  N.S.entreprise = { nom: "Atlas Fret SARL", ice: "001234567000089" }; N.S.clients = [{ id: "k1", nom: "Primeurs du Souss", ice: "002345678000012" }]; N.S.voyages = []; N.S.commandes = [];
+  const f = { id: "f1", numero: "FAC-2026-0112", clientId: "k1", commandeIds: [], date: "2026-11-17", echeance: "2026-12-17", devise: "MAD", tva: 20, statut: "emise", lignes: [{ designation: "Transport Agadir → Perpignan", montant: 10000 }] };
+  N.S.factures = [f]; N.S.avoirs = [];
+  N.enregistrerPaiement(f, { montant: 5000, date: "2026-11-20" }); const a = N.creerAvoir(f, { montantHT: 1000, motif: "remise", date: "2026-11-21" }).avoir;
+  let t = lirePdf(N.pdfFacture(f)); assert.ok(t.includes("(D\\311J\\300 R\\311GL\\311 5 000,00 MAD \\267 AVOIR 1 200,00 MAD \\267 RESTE \\300 PAYER 5 800,00 MAD) Tj"), t.match(/\(D[^)]*RESTE[^)]*\) Tj/)?.[0]);
+  t = lirePdf(N.pdfAvoir(a));
+  for (const x of ["(AVOIR) Tj", "(N\\260 AV-2026-0001) Tj", "(Sur facture FAC-2026-0112 du 17/11/2026) Tj", "(AVOIR POUR) Tj", "(Primeurs du Souss) Tj", "(Total TTC) Tj", "(1 200,00 MAD) Tj", "(Motif : Remise ou geste commercial) Tj"]) assert.ok(t.includes(x), x);
+  assert.ok(/Arr\\352t\\351 le pr\\351sent avoir \\340 la somme de : mille deux cents dirhams/.test(t), "somme en lettres");
+  const h = N.corpsAvoir(a); assert.ok(h.includes("Avoir pour") && h.includes("AV-2026-0001") && h.includes("Sur facture FAC-2026-0112") && h.includes("Motif : Remise ou geste commercial"));
+  assert.ok(sp(N.corpsFacture(f)).includes("Déjà réglé 5 000,00 MAD · Avoir 1 200,00 MAD · Reste à payer 5 800,00 MAD"), sp(N.corpsFacture(f)).match(/Déjà[^<]*/)?.[0]);
+  N.creerAvoir(f, { total: true, date: "2026-11-22" }); assert.ok(lirePdf(N.pdfFacture(f)).includes("(ANNUL\\311E PAR AVOIR AV-2026-0001, AV-2026-0002) Tj"));
+  const env = N.texteEnvoiAvoir(a); assert.strictEqual(env.sujet, "Avoir AV-2026-0001 — facture FAC-2026-0112"); assert.match(env.texte, /Cette facture est soldée/);
+});
+
+test("rapprochement bancaire et acomptes : le montant attendu est le reste dû ; un paiement partiel cité est enregistré comme acompte", () => {
+  N.S.clients = [{ id: "k1", nom: "Souss Export SARL" }];
+  const f = { id: "f1", numero: "FAC-2026-0030", clientId: "k1", commandeIds: [], date: "2026-11-02", echeance: "2026-12-02", devise: "MAD", tva: 0, statut: "emise", lignes: [{ designation: "T", montant: 10000 }] };
+  N.S.factures = [f]; N.S.avoirs = []; N.S.rapprochements = [];
+  N.enregistrerPaiement(f, { montant: 4000, date: "2026-11-05" });
+  let r = N.rapprocherReleve([{ id: "a", date: "2026-11-20", libelle: "VIR RECU SOUSS EXPORT SARL", montant: 6000 }], { devise: "MAD" }).propositions[0];
+  assert.deepStrictEqual([r.statut, [...r.factureIds]], ["sur", ["f1"]], "6 000 = le reste dû, pas le TTC");
+  r = N.rapprocherReleve([{ id: "b", date: "2026-11-20", libelle: "VIR FAC 2026-0030", montant: 2500 }], { devise: "MAD" }).propositions[0];
+  assert.deepStrictEqual([r.statut, r.nature], ["probable", "partiel"]); assert.match(sp(r.raison), /2 500,00 reçus sur 6 000,00 MAD dus : encaissement partiel \(le reste, 3 500,00, restera dû\)/);
+  assert.strictEqual(N.appliquerRapprochement([{ ligne: r.ligne, factureIds: r.factureIds, mode: "virement", nature: r.nature, devise: "MAD" }]), 1);
+  assert.strictEqual(N.resteFacture(f), 3500); assert.strictEqual(f.statut, "emise"); assert.strictEqual(N.S.rapprochements[0].id, "b");
 });
 
 (async () => {

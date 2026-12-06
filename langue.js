@@ -10,7 +10,7 @@ const AR = {
   "Accueil": "الرئيسية", "Exploitation": "الاستغلال", "Commandes": "الطلبيات", "Voyages": "الرحلات", "Traces GPS": "مسارات جي بي إس", "Importer une trace": "استيراد مسار", "Analyser et enregistrer": "تحليل وحفظ", "Zones (ports, frontières, dépôts, clients)": "المناطق (موانئ، حدود، مستودعات، زبناء)", "Traversées détectées": "العبورات المكتشفة", "Distance": "المسافة", "Durée": "المدة", "Vitesse moyenne": "السرعة المتوسطة", "Appliquer les étapes au voyage": "تطبيق المراحل على الرحلة", "Trajets": "المسارات", "Douane": "الجمارك",
   "Autorisations & visas": "التراخيص والتأشيرات", "Péages Maroc": "أداءات الطريق السيار", "Flotte": "الأسطول", "Camions": "الشاحنات", "Chauffeurs": "السائقون",
   "Gasoil": "الغازوال", "Gestion": "التدبير", "Clients": "الزبناء", "Factures": "الفواتير", "Outils": "الأدوات", "Codes SH": "رموز النظام المنسق", "Réglages": "الإعدادات",
-  "Plus": "المزيد", "Rechercher": "بحث", "Données sur cet appareil": "البيانات محفوظة على هذا الجهاز",
+  "Plus": "المزيد", "Rechercher": "بحث", "Traiter": "معالجة", "Rechercher dans la nomenclature": "البحث في التعريفة الجمركية", "Rechercher une gare de péage": "البحث عن محطة أداء", "Données sur cet appareil": "البيانات محفوظة على هذا الجهاز",
   // actions
   "Enregistrer": "حفظ", "Annuler": "إلغاء", "Fermer": "إغلاق", "Modifier": "تعديل", "Supprimer": "حذف", "Ajouter": "إضافة", "Créer": "إنشاء", "Imprimer": "طباعة", "Photos": "الصور",
   "Vider": "إفراغ", "Retirer": "إزالة", "Terminer le voyage": "إنهاء الرحلة", "Nouveau voyage": "رحلة جديدة", "Nouvelle autorisation": "ترخيص جديد", "Nouvelle commande": "طلبية جديدة",

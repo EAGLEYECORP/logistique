@@ -215,6 +215,7 @@ Automatique et sans action de votre part.
 | `serveur/empreintes.js` | Empreinte de chaque fichier préchargé, posée à la publication : une mise à jour ne télécharge que les fichiers qui ont changé |
 | `tests/noyau.test.js`, `tests/relais.test.js` | 286 tests (243 application, 43 relais) |
 | `tests/captures.js`, `tests/donnees-captures.js` | Captures de référence de chaque page (téléphone, bureau, clair, sombre) comparées à chaque livraison — outil de développement, demande Playwright |
+| `DESIGN.md`, `docs/14-revue-interface.md` | Système de conception (couleurs, typographie, composants, règles) et dernière revue de l'interface |
 
 ```bash
 npm test      # logique métier, coûts, trésorerie, notifications, droits, relais (comptes, chiffrement, temps réel) — moins de 20 s

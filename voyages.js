@@ -357,7 +357,7 @@ VUES.peages = {
         <tr><td><strong>Total, un sens</strong></td><td class="r num"><strong>${t.total} MAD</strong></td><td></td></tr></tbody></table></div>
         <div class="row">${btn("vider-peage", "Vider", { cls: "btn ghost sm" })}</div>` : `<p class="hint">Choisissez un trajet type ci-dessus, ou ajoutez les sections une à une (la grille est un réseau de segments : un trajet est la somme des sections successives).</p>`}
       <div class="section-title">Ajouter une section</div>
-      <div class="search">${ic("search")}<input id="peage-q" type="search" placeholder="Gare : Rabat, Tanger Med, Agadir…" autocomplete="off"></div>
+      <div class="search">${ic("search")}<input id="peage-q" type="search" aria-label="Rechercher une gare de péage" placeholder="Gare : Rabat, Tanger Med, Agadir…" autocomplete="off"></div>
       <div id="peage-res" style="margin-top:10px">${rendreResultatsPeage("")}</div>
     </div>
     <p class="hint">Source : grille officielle d'Autoroutes du Maroc relevée le ${dateFr(ADM_RELEVE)} (${ADM_GRILLE.length} sections), sans date d'effet publiée : <strong>recontrôlez sur adm.co.ma</strong>. Casablanca ↔ Nouaceur et Kénitra ↔ Kénitra Nord n'ont aucune ligne dans la grille et sont comptés sans péage. Classes : ensemble articulé = classe 3 ; porteur à 2 essieux = classe 2. Pour un voyage, choisissez le trajet type dans la fiche voyage : le péage suit automatiquement la classe du camion.</p>`;

@@ -1,5 +1,16 @@
 # Changelog
 
+## 5.25.0 — Revue de l'interface
+
+- **Page d'accueil réparée** : dans « À traiter », l'alerte urgente s'affichait un mot par ligne et son bouton « Traiter » sortait de l'écran (la page défilait sur le côté, au téléphone comme au bureau). Les boutons passent maintenant sous le texte quand la place manque.
+- **Direction** : l'alerte « La trésorerie passe sous zéro le… » n'est plus découpée en colonnes ; sur téléphone, plus aucune case ne dépasse de l'écran (« Saisir le solde en banque » passe à la ligne).
+- **Lisibilité** : tous les textes atteignent le contraste minimum (4,5:1) — gris secondaire un peu plus foncé, jours du week-end du planning, compteurs des filtres, voyages à vide, et « Annuler » des messages en thème sombre (il était presque invisible).
+- **Téléphone** : petits boutons, filtres, onglets et pastilles à 40 px de haut au moins (au lieu de 32), plus faciles à toucher ; chiffres des indicateurs à la taille prévue pour le téléphone (elle n'était jamais appliquée) ; quand une rangée d'onglets ne tient pas, son bord s'estompe pour montrer qu'il en reste.
+- **Notifications** : un message non lu a un point bleu, au lieu d'un paragraphe entier en gras bleu.
+- Numéros de facture, de commande et plaques jamais coupés en fin de ligne dans les tableaux ; « livre dans 2 j » ne laisse plus le « j » seul.
+- Recherche de la nomenclature et des gares de péage nommées pour les lecteurs d'écran (et traduites en arabe), bouton « Traiter » des alertes traduit ; icône de l'assistant IA sans dégradé, comme les autres.
+- **`DESIGN.md`** décrit le système de conception de l'application (couleurs, typographie, mise en page, composants, règles à suivre) ; **`docs/14-revue-interface.md`** donne la revue complète, les notes avant et après, et ce qui reste à décider (notamment remonter « À traiter » en haut de l'accueil).
+
 ## 5.24.0 — Avoirs et encaissements partiels
 
 - **Encaisser une partie d'une facture** : « Encaisser » propose le reste dû ; un montant plus petit est un **acompte** (la facture reste à encaisser, ses relances continuent sur le reste) ou **solde la facture** avec un écart abandonné (frais bancaires, écart de change, petit reliquat). Mode (virement, chèque, LCN, espèces) et référence. « Détail » liste les encaissements et les avoirs d'une facture ; « Retirer » efface un encaissement saisi par erreur.

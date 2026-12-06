@@ -380,8 +380,8 @@ const ICONES_CAT = { docs: "file", repos: "users", factures: "receipt", commande
 const VERBE_CAT = { docs: "Ouvrir", repos: "Voir", factures: "Relancer", commandes: "Traiter", sauvegarde: "Exporter", autre: "Voir" };
 function carteATraiter(al) {
   const urgentes = al.filter((a) => a.niveau === "danger"), surveiller = al.filter((a) => a.niveau !== "danger");
-  const ligne = (a) => `<li><span class="ico ${a.niveau}">${ic(ICONES_CAT[a.cat] || "flag")}</span><div class="t">${esc(a.texte)}</div>${
-    typeof boutonsAlerte === "function" ? boutonsAlerte(a) : ""}${a.cat === "sauvegarde" ? btn("export-direct", "Exporter", { cls: "btn ghost sm" }) : btn("aller", VERBE_CAT[a.cat] || "Voir", { id: a.onglet, cls: "btn ghost sm" })}</li>`;
+  const ligne = (a) => `<li><span class="ico ${a.niveau}">${ic(ICONES_CAT[a.cat] || "flag")}</span><div class="t">${esc(a.texte)}</div><div class="alerte-actions">${
+    typeof boutonsAlerte === "function" ? boutonsAlerte(a) : ""}${a.cat === "sauvegarde" ? btn("export-direct", "Exporter", { cls: "btn ghost sm" }) : btn("aller", VERBE_CAT[a.cat] || "Voir", { id: a.onglet, cls: "btn ghost sm" })}</div></li>`;
   const visibles = alertesDepliees ? surveiller : surveiller.slice(0, 4);
   return `<div class="card"><div class="card-head"><h2>À traiter${al.length ? ` · ${al.length}` : ""}</h2></div>
     ${!al.length ? vide("check", "Rien à signaler", "Entretiens, papiers, repos et factures sont à jour.") : `
@@ -914,7 +914,7 @@ VUES.nomenclature = {
   actions: () => btn("ajouter", "Ajouter un code", { icone: "plus" }),
   rendu: () => `${blocIA()}
     <div class="card">
-      <div class="search">${ic("search")}<input id="q" type="search" placeholder="Rechercher : pneumatiques, 87, huile, textile…" value="${esc(recherche)}" autocomplete="off"></div>
+      <div class="search">${ic("search")}<input id="q" type="search" aria-label="Rechercher dans la nomenclature" placeholder="Rechercher : pneumatiques, 87, huile, textile…" value="${esc(recherche)}" autocomplete="off"></div>
       <div id="res-nomenclature"></div>
       <p class="hint">Les 2 premiers chiffres du code donnent le chapitre. Le code marocain complet compte 10 chiffres : consultez le tarif officiel de l'ADII avant toute déclaration.</p>
     </div>`,

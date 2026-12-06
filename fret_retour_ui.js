@@ -50,7 +50,7 @@ if (VUES.tableau) {
     const html = "", l = retoursATrouver().filter((x) => x.jours <= 7);
     if (!l.length) return html;
     const bloc = `<div class="card" id="bloc-retours"><div class="card-head"><h2>Retours à trouver</h2>${badge(`${l.length} camion${l.length > 1 ? "s" : ""}`, l.some((x) => x.livre || x.jours <= 1) ? "danger" : "warn")}</div>
-      ${l.slice(0, 4).map((x) => `<div class="trav"><div><strong>${esc(x.v.ref)} · ${esc(x.v.destination || "?")} · ${x.livre ? "livré" : x.jours <= 0 ? "livre aujourd'hui" : `livre dans ${x.jours} j`}</strong><span class="sub">${x.plancher.couvert ? "L'aller couvre déjà l'aller-retour" : `Prix plancher ${fmt(x.plancher.eur)} €`} · ${chargeursPour(x.v).length} chargeur(s) à proximité</span></div><div class="r">${btn("retour-chercher", "Trouver", { id: x.v.id, cls: "btn sm", icone: "search" })}</div></div>`).join("")}</div>`;
+      ${l.slice(0, 4).map((x) => `<div class="trav"><div><strong>${esc(x.v.ref)} · ${esc(x.v.destination || "?")} · ${x.livre ? "livré" : x.jours <= 0 ? "livre aujourd'hui" : `livre dans ${x.jours}\u00a0j`}</strong><span class="sub">${x.plancher.couvert ? "L'aller couvre déjà l'aller-retour" : `Prix plancher ${fmt(x.plancher.eur)} €`} · ${chargeursPour(x.v).length} chargeur(s) à proximité</span></div><div class="r">${btn("retour-chercher", "Trouver", { id: x.v.id, cls: "btn sm", icone: "search" })}</div></div>`).join("")}</div>`;
     return bloc + html;
   } });
 }

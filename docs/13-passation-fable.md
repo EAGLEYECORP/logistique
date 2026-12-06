@@ -86,6 +86,8 @@ Le 30/11/2026 : 282 essais (239 application, 43 relais) ; 59 essais de bout en b
 
 ## 4. Design haut de gamme : direction et méthode
 
+**Revue de l'interface (v5.25.0, 06/12/2026)** : méthode Impeccable, toutes les pages sur téléphone et bureau, clair et sombre — rapport et décisions en attente dans [`docs/14-revue-interface.md`](14-revue-interface.md) ; le système de conception est décrit dans [`DESIGN.md`](../DESIGN.md), à suivre pour tout nouvel écran.
+
 **Ce qui est fait (phase A, v5.0.0)** : six sections et onglets de section, polices embarquées (General Sans pour les titres, Noto Sans Arabic, texte en police système), jetons de couleur (clair et sombre) et d'espacement, « Annuler » dans les messages, écrans vides avec action, cartes qui ne débordent plus.
 
 **Méthode** : avant chaque écran, étudier comment des applications **réellement publiées** résolvent le même problème — Mobbin (mobbin.com), Refero (refero.design), Pageflows (pageflows.com) pour les parcours complets, Spotted in Prod (spottedinprod.com) pour les interactions iOS. Reprendre des **principes**, jamais l'apparence d'une application précise. Si ces sites demandent un compte ou sont bloqués par le réseau de la session, demander à l'utilisateur d'envoyer 5 à 10 captures.

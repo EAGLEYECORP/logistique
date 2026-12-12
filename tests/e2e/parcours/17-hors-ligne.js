@@ -47,9 +47,15 @@ module.exports = {
     t.verif(await page.evaluate(() => S.clients.some((c) => c.nom === "Client saisi hors ligne")), "un client ajouté sans réseau est enregistré");
     await page.reload(); await O.attendreApp(page);
     t.verif(await page.evaluate(() => S.clients.some((c) => c.nom === "Client saisi hors ligne")), "il est toujours là après rechargement hors ligne");
-    const pages = [];
-    for (const v of ["tableau", "voyages", "factures", "direction"]) pages.push(await page.evaluate((x) => { afficher(x); return document.getElementById("app").children.length > 0 && !!document.getElementById("titre").textContent; }, v));
-    t.verif(pages.every(Boolean), "accueil, voyages, factures et direction s'affichent hors ligne");
+    t.verif(await page.evaluate(() => !document.getElementById("hors-ligne").hidden), "le bandeau « Mode hors ligne » est affiché");
+    const pages = [], larges = [];
+    for (const v of ["tableau", "clients", "voyages", "factures", "direction"]) {
+      const r = await page.evaluate((x) => { afficher(x); return { ok: document.getElementById("app").children.length > 0 && !!document.getElementById("titre").textContent, large: Math.max(innerWidth, document.documentElement.scrollWidth) }; }, v);
+      pages.push(r.ok); if (r.large > 412) larges.push(`${v} ${r.large} px`);
+    }
+    t.verif(pages.every(Boolean), "accueil, clients, voyages, factures et direction s'affichent hors ligne");
+    // le téléphone fait 412 px : une page plus large oblige le navigateur à dézoomer (cas réel : le style du bandeau s'appliquait à toute la page)
+    t.verif(!larges.length, `hors ligne, aucune page ne déborde de l'écran du téléphone${larges.length ? ` : ${larges.join(", ")}` : ""}`);
     await contexte.setOffline(false);
 
     t.etape("nouvelle version publiée");

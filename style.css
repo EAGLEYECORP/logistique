@@ -285,6 +285,7 @@ td:first-child > strong:first-child { white-space: nowrap; } /* un numéro (FAC-
   table.cards td:first-child { display: block; text-align: left; font-size: 1rem; padding-bottom: 8px; }
   table.cards td:first-child::before, table.cards td[data-label=""]::before { display: none; }
   table.cards td[data-label=""] { display: block; padding-top: 10px; }
+  table.cards td, table.cards td > * { min-width: 0; overflow-wrap: anywhere; } /* une adresse ou un nom très long passe à la ligne au lieu d’élargir la page */
   table.cards td .actions { justify-content: flex-start; }
   table.cards td > .cell { min-width: 0; text-align: right; }
   table.cards td > .cell .chips { justify-content: flex-end; }
@@ -525,8 +526,8 @@ button, a, label.btn { touch-action: manipulation; }
 @keyframes souffle { 50% { transform: scale(.94); } }
 
 /* hors ligne */
-.hors-ligne { position: sticky; top: 0; z-index: 60; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 6px 12px; padding-top: calc(6px + env(safe-area-inset-top)); background: var(--warn-soft); color: var(--warn); font-size: .8rem; font-weight: 600; text-align: center; backdrop-filter: blur(12px); }
-.hors-ligne .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: none; }
+#hors-ligne { position: sticky; top: 0; z-index: 60; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 6px 12px; padding-top: calc(6px + env(safe-area-inset-top)); background: var(--warn-soft); color: var(--warn); font-size: .8rem; font-weight: 600; text-align: center; backdrop-filter: blur(12px); }
+#hors-ligne .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: none; }
 
 /* mise à jour disponible */
 .maj { position: fixed; z-index: 70; left: 50%; transform: translateX(-50%); bottom: 24px; display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 18px; border-radius: 16px; background: var(--text); color: var(--bg); box-shadow: var(--shadow-lg); font-weight: 500; font-size: .9rem; width: max-content; max-width: calc(100vw - 24px); }

@@ -10,6 +10,7 @@ const { planPurge } = require("../serveur/purge-photos.js");
 const A = require("../serveur/auth.js");
 const { creerMulti } = require("../serveur/multi.js");
 const M = require("../serveur/marches.js");
+const { fauxSmtp, fauxImap } = require("./faux-services.js");
 
 const tests = [];
 const test = (n, f) => tests.push([n, f]);
@@ -140,26 +141,6 @@ test("lien client : arrivée calée sur les attentes de l'opérateur, même mote
   } finally { await s.arreter(); }
 });
 
-/** Faux serveur SMTP local : enregistre le dialogue et le message reçu. */
-async function fauxSmtp({ refuserRcpt = false } = {}) {
-  const net = require("net"), recu = { commandes: [], donnees: "" };
-  const serveur = net.createServer((c) => {
-    let tampon = "", enDonnees = false; c.write("220 faux.smtp ESMTP\r\n");
-    c.on("data", (b) => {
-      tampon += b.toString("utf8");
-      if (enDonnees) { const i = tampon.indexOf("\r\n.\r\n"); if (i < 0) return; recu.donnees = tampon.slice(0, i); tampon = tampon.slice(i + 5); enDonnees = false; c.write("250 2.0.0 accepte\r\n"); }
-      let i; while (!enDonnees && (i = tampon.indexOf("\r\n")) >= 0) {
-        const l = tampon.slice(0, i); tampon = tampon.slice(i + 2); recu.commandes.push(l);
-        if (/^EHLO/.test(l)) c.write("250-faux.smtp\r\n250-AUTH LOGIN\r\n250 8BITMIME\r\n"); else if (l === "AUTH LOGIN") c.write("334 VXNlcm5hbWU6\r\n");
-        else if (recu.commandes[recu.commandes.length - 2] === "AUTH LOGIN") c.write("334 UGFzc3dvcmQ6\r\n"); else if (recu.commandes[recu.commandes.length - 3] === "AUTH LOGIN") c.write("235 ok\r\n");
-        else if (/^MAIL FROM/.test(l)) c.write("250 ok\r\n"); else if (/^RCPT TO/.test(l)) c.write(refuserRcpt ? "550 boite inconnue\r\n" : "250 ok\r\n");
-        else if (l === "DATA") { c.write("354 allez-y\r\n"); enDonnees = true; } else if (l === "QUIT") { c.write("221 au revoir\r\n"); c.end(); }
-      }
-    });
-  });
-  await new Promise((ok) => serveur.listen(0, "127.0.0.1", ok));
-  return { recu, port: serveur.address().port, fermer: () => new Promise((ok) => serveur.close(ok)) };
-}
 const decoderParties = (d) => [...d.matchAll(/Content-Transfer-Encoding: base64\r\n\r\n([A-Za-z0-9+/=\r\n]+?)\r\n--/g)].map((m) => Buffer.from(m[1].replace(/\r\n/g, ""), "base64").toString("utf8"));
 
 test("e-mail : dialogue SMTP complet (authentification, sujet accentué, texte et HTML), refus et adresses piégées", async () => {
@@ -895,30 +876,6 @@ test("boîte des demandes : lecture d'un e-mail — mots encodés, quoted-printa
   assert.strictEqual(lireCourriel(CRLF("From: news@x.com\nList-Unsubscribe: <mailto:u@x.com>\n\nPromo")).masse, true);
 });
 
-/** Faux serveur IMAP local : une boîte de messages { uid, brut } ; enregistre les commandes reçues. */
-async function fauxImap({ messages, uidValidite = 7, motDePasse = "app-pass" }) {
-  const net = require("net"), commandes = [];
-  const serveur = net.createServer((c) => {
-    let tampon = ""; c.write("* OK [CAPABILITY IMAP4rev1] faux.imap pret\r\n");
-    c.on("data", (b) => {
-      tampon += b.toString("latin1"); let i;
-      while ((i = tampon.indexOf("\r\n")) >= 0) {
-        const l = tampon.slice(0, i); tampon = tampon.slice(i + 2); commandes.push(l); const [tag, cmd, ...reste] = l.split(" ");
-        if (cmd === "LOGIN") c.write(reste[1] === `"${motDePasse}"` ? `${tag} OK connecte\r\n` : `${tag} NO [AUTHENTICATIONFAILED] Invalid credentials\r\n`);
-        else if (cmd === "EXAMINE") c.write(`* ${messages.length} EXISTS\r\n* OK [UIDVALIDITY ${uidValidite}] UIDs valid\r\n${tag} OK [READ-ONLY] EXAMINE fait\r\n`);
-        else if (cmd === "UID" && reste[0] === "SEARCH") { const m = l.match(/UID (\d+):\*$/); const l2 = m ? messages.filter((x) => x.uid >= Number(m[1])) : messages; c.write(`* SEARCH ${(l2.length ? l2 : m ? [messages[messages.length - 1]] : []).map((x) => x.uid).join(" ")}\r\n${tag} OK recherche\r\n`); }
-        else if (cmd === "UID" && reste[0] === "FETCH") {
-          const partiel = l.match(/BODY\.PEEK\[\]<0\.(\d+)>/); // lecture partielle (<0.N>) ou message entier
-          for (const u of reste[1].split(",").map(Number)) { const m = messages.find((x) => x.uid === u), tout = Buffer.from(m.brut, "latin1"), o = partiel ? tout.subarray(0, Number(partiel[1])) : tout; c.write(Buffer.concat([Buffer.from(`* ${u} FETCH (RFC822.SIZE ${tout.length} BODY[]${partiel ? "<0>" : ""} {${o.length}}\r\n`, "latin1"), o, Buffer.from(` UID ${u})\r\n`)])); }
-          c.write(`${tag} OK fetch\r\n`);
-        } else if (cmd === "LOGOUT") { c.write(`* BYE\r\n${tag} OK au revoir\r\n`); c.end(); }
-        else c.write(`${tag} BAD inconnu\r\n`);
-      }
-    });
-  });
-  await new Promise((ok) => serveur.listen(0, "127.0.0.1", ok));
-  return { commandes, port: serveur.address().port, fermer: () => new Promise((ok) => serveur.close(ok)) };
-}
 
 test("boîte des demandes : relève IMAP en lecture seule — EXAMINE et BODY.PEEK, première relève sur 3 jours puis seulement les nouveaux, mauvais mot de passe expliqué", async () => {
   const { releverBoite } = require("../serveur/imap.js");

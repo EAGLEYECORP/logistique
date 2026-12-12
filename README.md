@@ -214,11 +214,14 @@ Automatique et sans action de votre part.
 | `sw.js`, `manifest.webmanifest`, `icon*.png/svg` | Application installable, hors ligne, rappels en arrière-plan |
 | `serveur/empreintes.js` | Empreinte de chaque fichier préchargé, posée à la publication : une mise à jour ne télécharge que les fichiers qui ont changé |
 | `tests/noyau.test.js`, `tests/relais.test.js` | 286 tests (243 application, 43 relais) |
+| `tests/e2e/` | Essais de bout en bout : 18 parcours dans un vrai navigateur (téléphone et bureau), avec le vrai relais et de faux services d'e-mail (IMAP, SMTP) et d'itinéraire (openrouteservice) — `tests/faux-services.js` ; ils passent avant chaque publication |
 | `tests/captures.js`, `tests/donnees-captures.js` | Captures de référence de chaque page (téléphone, bureau, clair, sombre) comparées à chaque livraison — outil de développement, demande Playwright |
 | `DESIGN.md`, `docs/14-revue-interface.md` | Système de conception (couleurs, typographie, composants, règles) et dernière revue de l'interface |
 
 ```bash
 npm test      # logique métier, coûts, trésorerie, notifications, droits, relais (comptes, chiffrement, temps réel) — moins de 20 s
+npm run e2e   # 18 parcours de bout en bout (≈ 2 min) — demande Playwright : npm i --no-save playwright && npx playwright install chromium
+              #   --parcours boite,liens (quelques parcours) · --visible · --lent 300 · --liste · --url <adresse publiée> (sans les parcours du relais)
 node tests/captures.js --url http://localhost:8080/   # captures de chaque page comparées aux références (--accepter, --contre <adresse publiée>)
 ```
 

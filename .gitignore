@@ -8,3 +8,6 @@ serveur/donnees/
 
 # captures de référence (tests/captures.js) : propres à chaque machine
 tests/captures/
+
+# essais de bout en bout : images des échecs (tests/e2e/lancer.js)
+tests/e2e/echecs/

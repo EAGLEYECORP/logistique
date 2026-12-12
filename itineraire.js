@@ -38,7 +38,7 @@ function sommeTroncons(troncons, resultats) {
   return { km: s("km"), heures: Math.round(s("heures") * 10) / 10, kmPays, kmPeage: s("kmPeage"), troncons: troncons.map((t, i) => ({ lib: t.lib, km: num(resultats[i]?.km), heures: num(resultats[i]?.heures) })), source: resultats[0]?.source || "", calcule: resultats[0]?.calcule || new Date().toISOString() };
 }
 /** Texte « ES 950, FR 28 » (pays d'Europe seulement : le péage marocain a sa propre grille). */
-const texteKmPays = (kmPays) => Object.entries(kmPays || {}).filter(([p, k]) => !["MA", "GI"].includes(p) && k > 0).map(([p, k]) => `${p} ${Math.round(k)}`).join(", ");
+const texteKmPays = (kmPays) => Object.entries(kmPays || {}).filter(([p, k]) => !["MA", "GI"].includes(p) && k > 0).sort((a, b) => b[1] - a[1]).map(([p, k]) => `${p} ${Math.round(k)}`).join(", ");
 /**
  * Applique l'itinéraire au voyage : km aller et km par pays remplis s'ils sont vides ou venaient déjà d'un itinéraire (une saisie n'est jamais écrasée).
  * Renvoie { kmAller: "rempli" | "garde" , kmPays: "rempli" | "garde" }.

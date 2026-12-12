@@ -26,8 +26,29 @@ jobs:
           node-version: 22
       - run: npm test
 
+  # Parcours de bout en bout dans un vrai navigateur (application + relais + faux services d'e-mail et d'itinéraire) : la publication attend qu'ils passent.
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Navigateur d'essai (l'application n'en dépend pas)
+        run: |
+          npm i --no-save playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - run: npm run e2e
+      - name: Images des échecs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-echecs
+          path: tests/e2e/echecs/
+          if-no-files-found: ignore
+
   publication:
-    needs: tests
+    needs: [tests, e2e]
     runs-on: ubuntu-latest
     environment:
       name: github-pages

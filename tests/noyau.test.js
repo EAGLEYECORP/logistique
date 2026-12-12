@@ -2778,6 +2778,7 @@ test("itinéraire : tronçons routiers (détroit à part, sens import, même riv
   assert.strictEqual(N.lienGoogleMaps([[30.42, -9.6], [35.889, -5.5]]), "https://www.google.com/maps/dir/?api=1&origin=30.42,-9.6&destination=35.889,-5.5&travelmode=driving");
   const it = N.sommeTroncons(N.tronconsRoute(v), [{ km: 812, heures: 10.2, kmPays: { MA: 812 }, kmPeage: 700, source: "openrouteservice (service public)", calcule: "2026-11-17T10:00:00.000Z" }, { km: 1012, heures: 11.6, kmPays: { ES: 984, FR: 28 }, kmPeage: 900 }]);
   assert.deepStrictEqual([it.km, it.heures, { ...it.kmPays }, it.kmPeage], [1824, 21.8, { MA: 812, ES: 984, FR: 28 }, 1600]); assert.strictEqual(N.texteKmPays(it.kmPays), "ES 984, FR 28");
+  assert.strictEqual(N.texteKmPays({ FR: 28, MA: 812, ES: 984 }), "ES 984, FR 28", "le relais range les pays par code openrouteservice (France avant Espagne) : le texte suit les kilomètres, comme la fiche");
   let a = N.appliquerItineraire(v, it); assert.deepStrictEqual([a.kmAller, a.kmPays, v.kmAller, v.kmPays], ["rempli", "rempli", 1824, "ES 984, FR 28"]);
   const avant = { kmAller: v.kmAller, kmPays: v.kmPays }; v.kmPays = "ES 1000, FR 30"; N.noterSaisieKm(v, avant); assert.ok(!v.kmPaysAuto && v.kmAllerAuto, "le champ modifié à la main n'est plus automatique");
   a = N.appliquerItineraire(v, { ...it, km: 1830 }); assert.deepStrictEqual([a.kmAller, a.kmPays, v.kmAller, v.kmPays], ["rempli", "garde", 1830, "ES 1000, FR 30"], "une saisie n'est jamais écrasée");

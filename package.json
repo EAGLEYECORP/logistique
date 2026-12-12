@@ -1,11 +1,12 @@
 {
   "name": "logistique-fret",
-  "version": "5.25.0",
+  "version": "5.26.0",
   "private": true,
   "description": "Application hors ligne de gestion pour transporteurs routiers : commandes, flotte, chauffeurs, douane, facturation.",
   "scripts": {
     "start": "python3 -m http.server 8080",
     "test": "node tests/noyau.test.js && node tests/relais.test.js",
+    "e2e": "node tests/e2e/lancer.js",
     "relais": "node serveur/relais.js",
     "simulateur": "node serveur/simulateur.js"
   }

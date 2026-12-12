@@ -60,6 +60,7 @@ function listerParcours() {
         pages.push(page); await page.goto(adresse); return page;
       },
       plusTard: (fn) => aFermer.push(fn),
+      suivre: (page) => pages.push(page),   // page ouverte hors de t.ouvrir : image prise si le parcours échoue
     };
     async function capturer(nom) {
       const page = pages[pages.length - 1]; if (!page || page.isClosed()) return;
@@ -69,7 +70,10 @@ function listerParcours() {
     try {
       await Promise.race([p.executer(t), new Promise((_, ko_) => { minuterie = setTimeout(() => ko_(new Error(`parcours trop long (plus de ${DUREE_MAX / 1000} s)`)), DUREE_MAX); })]);
     } catch (e) {
-      ko++; console.log(`    ✗ le parcours s'est arrêté : ${String(e.message || e).split("\n")[0]}`);
+      ko++; const lignes = String(e.message || e).split("\n");
+      console.log(`    ✗ le parcours s'est arrêté : ${lignes[0]}`);
+      // journal de Playwright : pourquoi le clic n'a pas pu se faire (élément caché, recouvert, instable…)
+      for (const l of lignes.slice(1).filter((x) => /intercepts|not visible|not stable|not enabled|outside|waiting for|retrying/.test(x)).slice(-6)) console.log(`      ${l.trim()}`);
       const pile = String(e.stack || "").split("\n").find((l) => l.includes(`parcours${path.sep}`)); if (pile) console.log(`      ${pile.trim()}`);
       await capturer("arret");
     } finally { clearTimeout(minuterie); }

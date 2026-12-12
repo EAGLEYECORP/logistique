@@ -27,6 +27,7 @@ module.exports = {
     const site = await serveurStatique(dossier, { journal }); t.plusTard(() => site.fermer());
     const { page, contexte, erreurs } = await O.ouvrirApp(await contexte0(t), site.url, { appareil: "telephone", serviceWorker: true });
     t.plusTard(async () => { t.verif(!erreurs.length, `aucune erreur dans la page${erreurs.length ? ` : ${erreurs.slice(0, 3).join(" | ")}` : ""}`); await contexte.close(); });
+    t.suivre(page);
 
     t.etape("première visite : préchargement");
     const pret = await page.evaluate(async () => { const r = await Promise.race([navigator.serviceWorker.ready, new Promise((ok) => setTimeout(() => ok(null), 15000))]); return !!r?.active; });

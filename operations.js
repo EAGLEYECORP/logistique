@@ -60,8 +60,8 @@ VUES.operations = {
 
 /* ---------- accueil de l'exploitant (profil Exploitation) et conseils pour tous ---------- */
 const exploitantConnecte = () => typeof roleLire === "function" && roleLire().role === "exploitation";
-blocPage("tableau", { position: "avant", ordre: 30, rendu: () => (S.camions.length && exploitantConnecte() ? `${blocConseils(5)}<div class="section-title">Flotte</div>${blocOperations(6)}` : "") });
-blocPage("tableau", { position: "apres", ordre: 10, rendu: () => (S.camions.length && !exploitantConnecte() ? blocConseils(3) : "") });
+blocPage("tableau", { position: "apres", ordre: 25, rendu: () => (S.camions.length && exploitantConnecte() ? `${blocConseils(5)}<div class="section-title">Flotte</div>${blocOperations(6)}` : "") });
+blocPage("tableau", { position: "apres", ordre: 70, rendu: () => (S.camions.length && !exploitantConnecte() ? blocConseils(3) : "") });
 surAction("tableau", "*", async function (act, id, b) { if (agirOperations(act, id)) return; return PASSER; });
 
 /* ---------- alertes : à un geste de l'action ---------- */

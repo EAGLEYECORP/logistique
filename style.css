@@ -750,6 +750,17 @@ details.historique > summary { cursor: pointer; list-style: none; } details.hist
 #bloc-notifications .trav > div > strong { font-weight: 400; color: var(--text-2); }
 #bloc-notifications .trav.nouveau > div > strong { font-weight: 500; color: var(--text); } /* non lu : un point bleu et le texte en pleine couleur, pas un paragraphe entier en gras bleu */
 #bloc-notifications .trav.nouveau > div > strong::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-inline-end: 8px; border-radius: 50%; background: var(--primary); vertical-align: 1px; }
+#bloc-notifications .trav > div:first-child { flex: 1 1 220px; min-width: 0; }
+/* Accueil : « Chiffres clés » est une rangée de cases, pas une carte ; son titre a la taille des titres de carte */
+.accueil-chiffres { margin-bottom: 20px; }
+.accueil-chiffres > .card-head h2 { margin: 0; font-size: 1.06rem; font-weight: 600; }
+.accueil-chiffres > .kpis { margin-bottom: 0; }
+@media (min-width: 721px) { .accueil-chiffres > .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } } /* six cases : deux rangées de trois, pas cinq et une orpheline */
+.planning-vide { margin: 0; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+.notif-texte { overflow-wrap: anywhere; white-space: pre-line; }
+.notif-texte.replie { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.lien.lien-suite { display: inline-flex; align-items: center; min-height: 28px; font-size: .8rem; text-decoration: none; font-weight: 600; margin-inline-start: 4px; }
+.lien.lien-suite:hover { text-decoration: underline; }
 .grille-notif td, .grille-notif th { text-align: center; padding: 4px 6px; } .grille-notif td:first-child, .grille-notif th:first-child { text-align: left; white-space: nowrap; }
 #carte-notif-jalons input:not([type=checkbox]), #carte-notif-jalons select { width: 100%; min-width: 120px; }
 .apercu { margin: -4px 0 10px; font-style: italic; }
@@ -1246,6 +1257,7 @@ label.check.rb-check { display: flex; gap: 10px; align-items: flex-start; width:
   .btn.sm { min-height: 40px; min-width: 40px; padding: 8px 14px; }
   .segmented button, .sous-onglets button { min-height: 40px; }
   button.chip, button.puce-docs, button.papiers-btn { min-height: 40px; padding-inline: 12px; }
+  .lien.lien-suite { min-height: 40px; }
 }
 
 /* Onglets et filtres qui défilent sur téléphone : le bord s'estompe tant qu'il reste des onglets cachés (navigateurs récents ; ailleurs, rien ne change) */

@@ -86,6 +86,14 @@ const AR = {
   "En ligne": "متصل", "Hors ligne : tout est gardé sur le téléphone et partira au retour du réseau": "غير متصل: كل شيء محفوظ في الهاتف وسيُرسل عند عودة الشبكة", "Ma route": "طريقي", "Aires": "المواقف", "Pas de plein en France · réservoirs d'origine seulement": "لا تعبئة في فرنسا · الخزانات الأصلية فقط", "Glisser : fin de service": "اسحب: نهاية الخدمة", "Glisser : arrivé au quai de chargement": "اسحب: وصلت إلى رصيف الشحن", "Glisser : arrivé chez le destinataire": "اسحب: وصلت عند المرسل إليه", "Glisser : « Chargée »": "اسحب: « محمّلة »", "Glisser : « En route »": "اسحب: « في الطريق »", "Glisser : « Livrée »": "اسحب: « سُلّمت »", "Glisser : « Confirmée »": "اسحب: « مؤكدة »", "Glisser : « Planifiée »": "اسحب: « مبرمجة »",
   "Glisser : « En transit »": "اسحب: « في العبور »", "Glisser : « En douane »": "اسحب: « في الجمارك »",
   "Itinéraire": "المسار",
+  // accueil du matin
+  "Aujourd'hui et demain": "اليوم وغدا", "Aucun chargement ni livraison aujourd'hui ou demain.": "لا تحميل ولا تسليم اليوم أو غدا.",
+  "Chiffres clés": "الأرقام الرئيسية", "Voir tous les chiffres": "عرض كل الأرقام", "Moins de chiffres": "أرقام أقل",
+  "Marge du mois": "هامش الشهر", "Voyages en cours": "الرحلات الجارية", "Chauffeurs disponibles": "السائقون المتاحون", "Commandes en cours": "الطلبيات الجارية",
+  "Marge nette du mois": "الهامش الصافي للشهر", "Dépenses flotte 30 j": "مصاريف الأسطول 30 يوما", "Coût gasoil / km": "تكلفة الغازوال / كلم", "Dossiers douane": "ملفات الجمارك",
+  "Solde en banque à saisir": "أدخل رصيد البنك", "Aucun retard": "لا تأخير", "Aucun départ sous 7 jours": "لا انطلاق خلال 7 أيام", "Aucun voyage ce mois-ci": "لا رحلات هذا الشهر",
+  "après les charges du mois": "بعد مصاريف الشهر", "charges fixes et générales": "التكاليف الثابتة والعامة", "Tout est à jour": "كل شيء محيّن", "ouverts": "مفتوحة",
+  "Dépenses de la flotte par semaine": "مصاريف الأسطول أسبوعيا", "Lire la suite": "قراءة المزيد", "Réduire": "عرض أقل", "Relance": "تذكير",
 };
 const LANGUES = [["fr", "Français"], ["ar", "العربية"]];
 const langueActive = () => { try { return localStorage.getItem("logistique-langue") || "fr"; } catch { return "fr"; } };

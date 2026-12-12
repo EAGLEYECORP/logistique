@@ -206,7 +206,7 @@ Des coins arrondis partout, de trois tailles : 18 px pour les cartes et fenêtre
 
 ### Buttons
 - **Forme :** pilule, 40 px de haut (`.btn`), 32 px en petit (`.btn.sm`, 40 px sur écran tactile), 56 px en mode chauffeur (`.btn.lg`).
-- **Principal :** aplat bleu, texte blanc, graisse 600. Un seul principal par zone.
+- **Principal :** aplat bleu, texte blanc, graisse 600. Un seul principal par zone ; dans une ligne de tableau, c'est le geste suivant le plus fréquent, placé en premier (« Encaisser » sur une facture à encaisser).
 - **Discret (`.ghost`) :** surface + bordure, texte normal ; c'est le bouton par défaut des listes et des lignes de tableau.
 - **Danger :** aplat rouge (confirmer une suppression) ou texte rouge (`.text-danger`) dans un menu.
 - **Icône (`.icon-btn`) :** 34 px (40 sur téléphone), gris, avec `aria-label` obligatoire.

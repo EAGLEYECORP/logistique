@@ -129,14 +129,26 @@ surAction("voyages", "*", async function (act, id, b) {
 });
 
 /* ---------- panneau : notifications programmées (24 h) et fil ---------- */
+// Chaque notification tient sur deux lignes ; « Lire la suite » n'apparaît que si le texte est réellement coupé, et déplie sur place.
+const SUITE_NOTIF = '<button type="button" class="lien lien-suite" data-notif-suite aria-expanded="false" hidden>Lire la suite</button>';
+function marquerNotifsLongues() {
+  document.querySelectorAll("#bloc-notifications .notif-texte.replie").forEach((t) => { const b = t.closest(".trav")?.querySelector("[data-notif-suite]"); if (b) b.hidden = t.scrollHeight <= t.clientHeight + 1; });
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest?.("[data-notif-suite]"), t = b?.closest(".trav")?.querySelector(".notif-texte"); if (!t) return;
+  const ouvert = t.classList.toggle("replie") === false;
+  b.setAttribute("aria-expanded", String(ouvert)); b.textContent = ouvert ? "Réduire" : "Lire la suite";
+});
+window.addEventListener("resize", () => requestAnimationFrame(marquerNotifsLongues));
 function blocNotifications() {
+  requestAnimationFrame(marquerNotifsLongues); // une fois la page posée : seuls les textes coupés gardent « Lire la suite »
   const p = planNotifications({ jusqua: Date.now() + 24 * 3600000 }), fil = (S.notificationsApp || []).slice(0, 6), nonLus = (S.notificationsApp || []).filter((x) => !x.lu).length;
   if (!p.length && !fil.length) return "";
   const hm = (ms) => new Date(ms).toLocaleString("fr-FR", { weekday: "short", hour: "2-digit", minute: "2-digit" });
   return `<div class="card" id="bloc-notifications"><div class="card-head"><h2>Notifications</h2>${nonLus ? badge(`${nonLus} nouvelle(s)`, "warn") : ""}</div>
-    ${p.length ? `<div class="groupe">Programmées · 24 h · ${p.length}</div>${p.map((m) => `<div class="trav"><div><strong>${esc(hm(m.quand))} · ${esc(m.nom || libDe(AUDIENCES_NOTIF, m.audience))}${m.reporte ? " · reportée" : ""}</strong><span class="sub">${esc(m.texte)}</span></div>
+    ${p.length ? `<div class="groupe">Programmées · 24 h · ${p.length}</div>${p.map((m) => `<div class="trav"><div><strong>${esc(hm(m.quand))} · ${esc(m.nom || libDe(AUDIENCES_NOTIF, m.audience))}${m.reporte ? " · reportée" : ""}</strong><span class="sub notif-texte replie">${esc(m.texte)}</span>${SUITE_NOTIF}</div>
       <div class="r">${btn("notif-reporter", "+1 h", { id: m.id, cls: "btn ghost sm", titre: "Reporter d'une heure" })}${btn("notif-annuler", "Annuler", { id: m.id, cls: "btn ghost sm" })}</div></div>`).join("")}` : ""}
-    ${fil.length ? `<div class="groupe">Dernières</div>${fil.map((x) => `<div class="trav ${x.lu ? "" : "nouveau"}"><div><strong>${esc(x.texte)}</strong><span class="sub">${dateHeureFr(x.date)}</span>${(x.liens || []).length ? `<div class="liens-envoi">${x.liens.map((l) => `<a class="btn ghost sm" href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.lib)}</a>`).join("")}</div>` : ""}</div>${x.voyageId ? `<div class="r">${btn("voyage", "Voyage", { id: x.voyageId, cls: "btn ghost sm" })}</div>` : ""}</div>`).join("")}
+    ${fil.length ? `<div class="groupe">Dernières</div>${fil.map((x) => `<div class="trav ${x.lu ? "" : "nouveau"}"><div><strong class="notif-texte replie">${esc(x.texte)}</strong><span class="sub">${dateHeureFr(x.date)}${SUITE_NOTIF}</span>${(x.liens || []).length ? `<div class="liens-envoi">${x.liens.map((l) => `<a class="btn ghost sm" href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.lib)}</a>`).join("")}</div>` : ""}</div>${x.voyageId ? `<div class="r">${btn("voyage", "Voyage", { id: x.voyageId, cls: "btn ghost sm" })}</div>` : ""}</div>`).join("")}
       ${nonLus ? `<div class="row">${btn("notif-lu", "Tout marquer comme lu", { cls: "btn ghost sm" })}</div>` : ""}` : ""}</div>`;
 }
 async function agirNotifications(act, id) {
@@ -150,13 +162,11 @@ async function agirNotifications(act, id) {
   if (act === "notif-lu") { (S.notificationsApp || []).forEach((x) => { x.lu = true; }); sauver(); rafraichir(); return true; }
   return false;
 }
+// Accueil : sous « À traiter » et les chiffres clés (le matin, on voit d'abord quoi faire) ; Direction et Exploitation : en bas de page.
+blocPage("tableau", { position: "apres", ordre: 40, rendu: () => (S.voyages.length ? blocNotifications() : "") });
 for (const vue of ["tableau", "direction", "operations"]) {
   const V = VUES[vue]; if (!V) continue;
-  const rendu = V.rendu;
-  V.rendu = function () {
-    const html = rendu.call(this), b = S.voyages.length ? blocNotifications() : "", ancre = /(<div class="card"[^>]*>\s*<div class="card-head"><h2>À traiter)/;
-    return vue === "tableau" && ancre.test(html) ? html.replace(ancre, `${b}$1`) : html + b;
-  };
+  if (vue !== "tableau") { const rendu = V.rendu; V.rendu = function () { return rendu.call(this) + (S.voyages.length ? blocNotifications() : ""); }; }
   surAction(vue, "*", async (act, id) => {
     if (await agirNotifications(act, id)) return;
     if (act === "voyage" && vue === "direction" && typeof ouvrirVoyage === "function") return ouvrirVoyage(id);

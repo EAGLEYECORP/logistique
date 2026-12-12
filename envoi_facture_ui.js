@@ -106,7 +106,8 @@ function infoEnvoiFacture(f) {
 function actionsEnvoiFacture(f) {
   const pdf = btn("facture-pdf", "PDF", { id: f.id, icone: "download", cls: "btn ghost sm", titre: "Télécharger la facture en PDF" });
   if (!factureOuverte(f)) return pdf;
-  return `${pdf}${btn("envoyer-facture", f.envoi ? "Renvoyer" : "Envoyer", { id: f.id, icone: "upload", cls: `btn ${f.envoi ? "ghost " : ""}sm` })}${btn("relances-facture", f.sansRelance ? "Reprendre les relances" : "Suspendre les relances", { id: f.id, cls: "btn ghost sm" })}`;
+  // « Encaisser » est le bouton principal d'une facture ouverte (page Factures) ; l'envoi vient juste après, en secondaire
+  return `${btn("envoyer-facture", f.envoi ? "Renvoyer" : "Envoyer", { id: f.id, icone: "upload", cls: "btn ghost sm" })}${pdf}${btn("relances-facture", f.sansRelance ? "Reprendre les relances" : "Suspendre les relances", { id: f.id, cls: "btn ghost sm" })}`;
 }
 
 /* ---------- branchements ---------- */

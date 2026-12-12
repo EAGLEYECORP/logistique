@@ -142,7 +142,7 @@ enregistrerCarteReglages({
 
 /* ---------- accueil : alertes de passage en tête ---------- */
 if (VUES.tableau) {
-    blocPage("tableau", { position: "avant", ordre: 10, rendu() {
+    blocPage("tableau", { position: "apres", ordre: 10, rendu() { // sous « À traiter » : ce qui attend au port
     const html = "", au = voyagesEnPassage(), alertes = au.filter((x) => x.retard);
     if (!au.length) return html;
     const bloc = `<div class="card" id="bloc-passages"><div class="card-head"><h2>Passages douane</h2>${alertes.length ? badge(`${alertes.length} en attente anormale`, "warn") : badge(`${au.length} au port`, "ok")}</div>

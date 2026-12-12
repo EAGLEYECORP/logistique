@@ -307,6 +307,8 @@ function majFab() {
 const rafraichir = () => afficher(ongletActif, { garderScroll: true });
 
 /* ---------- Accueil ---------- */
+const CLE_CHIFFRES = "logistique-accueil-chiffres"; // « tous » : l'appareil garde les chiffres dépliés
+let chiffresDeplies = (() => { try { return localStorage.getItem(CLE_CHIFFRES) === "tous"; } catch { return false; } })();
 VUES.tableau = {
   titre: "Tableau de bord",
   sous: () => new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).replace(/^./, (c) => c.toUpperCase()),
@@ -321,21 +323,7 @@ VUES.tableau = {
         </div>
         <div class="row" style="justify-content:center">${btn("aller", "Ajouter un camion", { id: "camions", icone: "plus" })}${btn("demo", "Voir avec des données d'exemple", { cls: "btn ghost" })}</div></div>`;
     }
-    const il30 = dateISO(Date.now() - 30 * 86400000);
-    const gasoil30 = S.pleins.filter((p) => p.date >= il30).reduce((s, p) => s + p.litres * p.prix, 0);
-    const entretien30 = coutEntretien(null, il30);
-    const aEntretenir = S.camions.filter((c) => niveauGlobal(etatCamion(c)) !== "ok").length;
-    const etats = S.chauffeurs.map((c) => etatChauffeur(c));
-    const dispo = etats.filter((e) => e.dispo).length;
-    const enRepos = etats.filter((e) => e.code === "repos").length;
-    const act = activiteDepuis(il30);
-    const enc = encoursClients();
-    const actives = S.commandes.filter((c) => c.statut !== "livre");
-    const enRoute = actives.filter((c) => ["charge", "transit", "douane"].includes(c.statut)).length;
-    const cf = consoFlotte();
-    const al = alertes();
-    const kpi = (icone, l, v, s = "", sNiv = "", onglet = "") => `<${onglet ? `button type="button" data-act="aller" data-id="${onglet}"` : "div"} class="kpi">
-      <div class="l">${ic(icone)}${l}</div><div class="v">${v}</div><div class="s ${sNiv}">${s}</div></${onglet ? "button" : "div"}>`;
+    // Le matin : d'abord ce qu'il faut faire (« À traiter », aujourd'hui et demain) ; les blocs d'action, puis six chiffres clés, viennent dessous.
     const demain = dateISO(Date.now() + 86400000);
     const planning = [
       ...S.commandes.filter((c) => ["devis", "confirme"].includes(c.statut) && c.dateChargement && c.dateChargement <= demain).map((c) => ({ c, type: "Chargement", date: c.dateChargement })),
@@ -343,36 +331,77 @@ VUES.tableau = {
     ].sort((a, b) => a.date.localeCompare(b.date));
     const quand = (d) => d < today() ? badge("En retard", "danger") : d === today() ? badge("Aujourd'hui", "warn") : badge("Demain", "neutral");
     return `
-      <div class="kpis">
-        ${kpi("box", "Chiffre d'affaires 30 j", `${fmt(act.ca)}<small> MAD</small>`, act.nb ? `Marge ${fmt(act.marge)} MAD · ${fmt(act.taux)} %` : "Aucune livraison sur la période", act.marge < 0 ? "danger" : "", "commandes").replace('class="kpi"', 'class="kpi fin"')}
-        ${kpi("receipt", "Encours clients", `${fmt(enc.total)}<small> MAD</small>`, enc.retard ? `${fmt(enc.retard)} MAD en retard` : "Aucun retard", enc.retard ? "danger" : "", "factures").replace('class="kpi"', 'class="kpi fin"')}
-        ${kpi("route", "Commandes en cours", actives.length, `${enRoute} sur la route`, "", "commandes")}
-        ${kpi("users", "Chauffeurs disponibles", `${dispo}<small>/${S.chauffeurs.length}</small>`, enRepos ? `${enRepos} en repos` : "", "", "chauffeurs")}
-        ${kpi("truck", "Flotte", S.camions.length, aEntretenir ? `${aEntretenir} à entretenir ou papiers à renouveler` : "Tout est à jour", aEntretenir ? "warn" : "", "camions")}
-        ${kpi("fuel", "Dépenses flotte 30 j", `${fmt(gasoil30 + entretien30)}<small> MAD</small>`, `Gasoil ${fmt(gasoil30)} · entretien ${fmt(entretien30)}`, "", "carburant")}
-        ${kpi("gauge", "Coût gasoil / km", cf ? `${fmt((cf * S.params.prixGasoil) / 100, 2)}<small> MAD</small>` : "—", cf ? `Conso flotte ${fmt(cf, 1)} L/100` : "Saisissez 2 pleins complets", "", "carburant")}
-        ${kpi("file", "Dossiers douane", S.dossiers.filter((d) => d.statut !== "clos").length, "ouverts", "", "douane")}
-      </div>
-      <div class="grid-2">
-        ${carteATraiter(al)}
+      <div class="grid-2 accueil-haut">
+        ${carteATraiter(alertes())}
         <div class="card">
           <div class="card-head"><h2>Aujourd'hui et demain</h2>${btn("aller", "Commandes", { id: "commandes", cls: "btn ghost sm" })}</div>
           ${planning.length ? `<ul class="alerts">${planning.map(({ c, type, date }) => `<li><span class="ico ${type === "Chargement" ? "info" : "ok"}">${ic(type === "Chargement" ? "box" : "flag")}</span>
             <div class="t"><strong>${type}</strong> · ${esc(c.ref)} · ${esc(nomClient(c.clientId))}<span class="sub">${esc(c.origine)} → ${esc(c.destination)} · ${c.chauffeurId ? esc(nomChauffeur(c.chauffeurId)) : "chauffeur à affecter"}</span></div>${quand(date)}</li>`).join("")}</ul>`
-            : vide("calendar", "Rien de prévu", "Aucun chargement ni livraison aujourd'hui ou demain.")}
+            : `<p class="planning-vide">${ic("calendar")}Aucun chargement ni livraison aujourd'hui ou demain.</p>`}
         </div>
-      </div>
-      <div class="card">
-        <div class="card-head"><h2>Dépenses de la flotte par semaine</h2><div class="legend"><span style="--c:var(--chart-1)">Gasoil</span><span style="--c:var(--chart-2)">Entretien</span></div></div>
-        ${graphiqueDepenses()}
       </div>`;
   },
   agir(act) {
     if (act === "alertes-plus") { alertesDepliees = !alertesDepliees; rafraichir(); }
+    if (act === "chiffres-tous") { chiffresDeplies = !chiffresDeplies; try { localStorage.setItem(CLE_CHIFFRES, chiffresDeplies ? "tous" : "essentiels"); } catch { /* ignoré */ } rafraichir(); }
     if (act === "export-direct") exporterMaintenant();
     if (act === "demo") { S = donneesDemo(); sauver(); toast("Données d'exemple chargées"); afficher("tableau"); }
   },
 };
+
+// Chiffres clés de l'accueil : au plus six (finances seulement pour les profils qui voient les prix), le reste sur demande.
+function blocChiffresCles() {
+  if (!S.camions.length && !S.chauffeurs.length) return "";
+  const il30 = dateISO(Date.now() - 30 * 86400000), sous7 = dateISO(Date.now() + 7 * 86400000), finances = typeof roleCourant !== "function" || roleCourant().finances !== false;
+  const lien = (o) => (typeof ongletPermis !== "function" || ongletPermis(o) ? o : "");
+  const kpi = (icone, l, v, s = "", sNiv = "", onglet = "") => { const o = lien(onglet); return `<${o ? `button type="button" data-act="aller" data-id="${o}"` : "div"} class="kpi">
+      <div class="l">${ic(icone)}${l}</div><div class="v">${v}</div><div class="s ${sNiv}">${s}</div></${o ? "button" : "div"}>`; };
+  const mad_ = (x) => `${fmt(x)}<small> MAD</small>`;
+  const etats = S.chauffeurs.map((c) => etatChauffeur(c)), dispo = etats.filter((e) => e.dispo).length, enRepos = etats.filter((e) => e.code === "repos").length;
+  const aEntretenir = S.camions.filter((c) => niveauGlobal(etatCamion(c)) !== "ok").length;
+  const enCours = S.voyages.filter((v) => v.statut === "en_cours").length, aPartir = S.voyages.filter((v) => v.statut === "prevu" && v.dateDepart && v.dateDepart <= sous7).length;
+  const essentiels = [], autres = [];
+  let mois = null;
+  if (finances) {
+    const enc = encoursClients();
+    essentiels.push(kpi("receipt", "À encaisser", mad_(enc.total), enc.retard ? `dont ${fmt(enc.retard)} MAD en retard` : "Aucun retard", enc.retard ? "danger" : "", "factures"));
+    if (typeof previsionsTresorerie === "function") {
+      const t = previsionsTresorerie(90);
+      essentiels.push(kpi("gauge", "Trésorerie", t.solde_renseigne ? mad_(t.solde_initial) : "—",
+        !t.solde_renseigne ? "Solde en banque à saisir" : t.negatif ? `Sous zéro le ${dateFr(t.negatif)}` : `Point bas ${fmt(t.min.solde)} MAD le ${dateFr(t.min.date)}`,
+        !t.solde_renseigne ? "warn" : t.negatif ? "danger" : "", "direction"));
+    }
+    if (typeof pnlPeriode === "function") {
+      const m0 = today().slice(0, 7) + "-01"; mois = pnlPeriode(m0, ajouterJours(ajouterMois(m0, 1), -1));
+      essentiels.push(kpi("box", "Marge du mois", mad_(mois.marge_brute), mois.revenue ? `marge directe · CA ${fmt(mois.revenue)} MAD (${Math.round((mois.marge_brute / mois.revenue) * 100)} %)` : "Aucun voyage ce mois-ci", mois.marge_brute < 0 ? "danger" : "", "direction"));
+    }
+  }
+  essentiels.push(
+    kpi("ship", "Voyages en cours", enCours, aPartir ? `${aPartir} au départ sous 7 jours` : "Aucun départ sous 7 jours", "", "voyages"),
+    kpi("users", "Chauffeurs disponibles", `${dispo}<small>/${S.chauffeurs.length}</small>`, enRepos ? `${enRepos} en repos` : "", "", "chauffeurs"),
+    kpi("truck", "Flotte", S.camions.length, aEntretenir ? `${aEntretenir} à entretenir ou papiers à renouveler` : "Tout est à jour", aEntretenir ? "warn" : "", "camions"));
+  // le reste, sur demande
+  const actives = S.commandes.filter((c) => c.statut !== "livre"), enRoute = actives.filter((c) => ["charge", "transit", "douane"].includes(c.statut)).length;
+  const gasoil30 = S.pleins.filter((p) => p.date >= il30).reduce((s_, p) => s_ + p.litres * p.prix, 0), entretien30 = coutEntretien(null, il30), cf = consoFlotte();
+  // sans les prix (exploitation, chauffeur…), commandes et dossiers de douane remontent parmi les chiffres clés
+  const commandes = kpi("route", "Commandes en cours", actives.length, `${enRoute} sur la route`, "", "commandes"), douane = kpi("file", "Dossiers douane", S.dossiers.filter((d) => d.statut !== "clos").length, "ouverts", "", "douane");
+  if (finances) autres.push(commandes); else { essentiels.splice(1, 0, commandes); essentiels.push(douane); }
+  if (mois) autres.push(kpi("file", "Charges du mois", mad_(mois.structure), "charges fixes et générales", "", "direction"), kpi("gauge", "Marge nette du mois", mad_(mois.marge_nette), "après les charges du mois", mois.marge_nette < 0 ? "danger" : "", "direction"));
+  autres.push(
+    kpi("fuel", "Dépenses flotte 30 j", mad_(gasoil30 + entretien30), `Gasoil ${fmt(gasoil30)} · entretien ${fmt(entretien30)}`, "", "carburant"),
+    kpi("gauge", "Coût gasoil / km", cf ? `${fmt((cf * S.params.prixGasoil) / 100, 2)}<small> MAD</small>` : "—", cf ? `Conso flotte ${fmt(cf, 1)} L/100` : "Saisissez 2 pleins complets", "", "carburant"));
+  if (finances) autres.push(douane);
+  return `<div class="accueil-chiffres" id="accueil-chiffres">
+    <div class="card-head"><h2>Chiffres clés</h2>${btn("chiffres-tous", chiffresDeplies ? "Moins de chiffres" : "Voir tous les chiffres", { cls: "btn ghost sm", titre: chiffresDeplies ? "" : `${autres.length} chiffres de plus` })}</div>
+    <div class="kpis">${essentiels.join("")}${chiffresDeplies ? autres.join("") : ""}</div>
+  </div>`;
+}
+blocPage("tableau", { position: "apres", ordre: 30, rendu: blocChiffresCles });
+
+// Dépenses de la flotte par semaine : en bas de l'accueil, après ce qui se fait et se surveille.
+blocPage("tableau", { position: "apres", ordre: 80, rendu: () => (S.camions.length || S.chauffeurs.length ? `<div class="card">
+  <div class="card-head"><h2>Dépenses de la flotte par semaine</h2><div class="legend"><span style="--c:var(--chart-1)">Gasoil</span><span style="--c:var(--chart-2)">Entretien</span></div></div>
+  ${graphiqueDepenses()}</div>` : "") });
 
 /* ---------- « À traiter » : urgent d'abord, puis à surveiller (réductible) ---------- */
 let alertesDepliees = false;

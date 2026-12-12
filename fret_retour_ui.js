@@ -46,7 +46,7 @@ if (typeof blocRetour === "function") {
 
 /* ---------- accueil : retours à trouver ---------- */
 if (VUES.tableau) {
-    blocPage("tableau", { position: "avant", ordre: 20, rendu() {
+    blocPage("tableau", { position: "apres", ordre: 20, rendu() { // sous « À traiter » : camions à recharger
     const html = "", l = retoursATrouver().filter((x) => x.jours <= 7);
     if (!l.length) return html;
     const bloc = `<div class="card" id="bloc-retours"><div class="card-head"><h2>Retours à trouver</h2>${badge(`${l.length} camion${l.length > 1 ? "s" : ""}`, l.some((x) => x.livre || x.jours <= 1) ? "danger" : "warn")}</div>

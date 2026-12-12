@@ -13,7 +13,7 @@ commandes, clients, facturation, flotte, chauffeurs, trajets, douane, codes SH.
 
 | Module | Ce qu'il fait |
 |---|---|
-| **Accueil** | CA et marge 30 jours, encours clients, commandes en cours, chauffeurs disponibles, dépenses. **« À traiter »** classé par urgence (papiers, repos, factures en retard, commandes sans équipe), « Aujourd'hui et demain », graphique des dépenses |
+| **Accueil** | **« À traiter »** en tête, classé par urgence (papiers, repos, factures en retard, commandes sans équipe), et « Aujourd'hui et demain » ; puis passages au port et retours à trouver ; **six chiffres clés** (à encaisser, trésorerie, marge du mois, voyages en cours, chauffeurs disponibles, flotte ; sans les prix pour les profils qui ne les voient pas), les autres sur « Voir tous les chiffres » ; notifications sur deux lignes ; graphique des dépenses en bas |
 | **Commandes** | Ordres de transport MAD/€, étapes Devis → Confirmée → Chargée → En transit → En douane → Livrée horodatées, marge par commande, facturation en un clic, **ordre de transport imprimable** (signatures expéditeur, transporteur, destinataire), **photos** (CMR, livraison, dommages) |
 | **Clients / Factures** | ICE, délais de paiement, encours ; facture numérotée avec TVA, **montant en lettres**, logo, RIB et mentions, encaissement, relance e-mail préremplie, impression/PDF |
 | **Camions** | Jauges d'usure vidange et pneus, papiers (assurance, visite, carte verte, tachygraphe, autorisation internationale), historique d'entretien avec coûts et photos |

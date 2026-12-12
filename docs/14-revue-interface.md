@@ -50,11 +50,11 @@ Revue en un seul passage (sans les deux relecteurs indépendants que prévoit la
 | A9 | P2 | Notifications : chaque nouveau message était un paragraphe entier en gras bleu. | **Corrigé** : point bleu, texte normal. |
 | A10 | P3 | Numéros coupés au tiret (FAC-2026-␤0112, CMD-…, plaques), « livre dans 2 ␤j ». | **Corrigé** dans les tableaux et la carte « Retours à trouver ». Restent quelques numéros dans du texte courant. |
 | A11 | P3 | Icône de l'assistant en dégradé bleu-violet (le seul de l'application). | **Corrigé** : fond bleu doux comme les autres icônes. |
-| C1 | P1 | Accueil : la carte « À traiter » (l'urgent) est sous deux blocs d'indicateurs (14 cases, dont le chiffre d'affaires deux fois) ; sur téléphone, environ quatre écrans à faire défiler. | **À décider** : remonter « À traiter » juste sous le titre et regrouper les indicateurs. Change l'ordre de l'accueil : à valider avant. |
-| C2 | P2 | Ligne de facture : sept actions de même poids ; « Encaisser » ne ressort pas. | À décider. |
-| C3 | P2 | Notifications longues (jusqu'à huit lignes : étape, explication, étape suivante). | Proposition : première ligne seule, « lire la suite ». |
+| C1 | P1 | Accueil : la carte « À traiter » (l'urgent) est sous deux blocs d'indicateurs (14 cases, dont le chiffre d'affaires deux fois) ; sur téléphone, environ quatre écrans à faire défiler. | **Réglé en v5.27** : « À traiter » et « Aujourd'hui et demain » en tête ; dessous, les passages au port et les retours à trouver, puis six chiffres clés (« Voir tous les chiffres » pour les autres ; aucun chiffre d'argent pour les profils sans les prix), les notifications, les prévisions, les conseils et le graphique. Le bloc « L'entreprise ce mois-ci » ne garde que les anomalies. Mesuré avec les données d'exemple : « À traiter » à 457 px au téléphone au lieu de 3 984 ; 5,7 écrans au lieu de 7,4. |
+| C2 | P2 | Ligne de facture : sept actions de même poids ; « Encaisser » ne ressort pas. | **Réglé en v5.27** : « Encaisser » vient en premier et seul en bleu sur toute facture à encaisser ; « Relance » ensuite si elle est en retard, puis « Envoyer » en secondaire (en bleu, il le serait resté pour toujours sur une facture remise autrement). |
+| C3 | P2 | Notifications longues (jusqu'à huit lignes : étape, explication, étape suivante). | **Réglé en v5.27** : deux lignes au plus ; « Lire la suite » (seulement si le texte est coupé) déplie sur place, « Réduire » replie. |
 | C4 | P3 | Bordures épaisses d'un seul côté (cartes des opérations, traversées, bateau réservé, « Ensuite »). | Dette notée dans `DESIGN.md` ; pas de nouvelle. |
-| C5 | P3 | Titres qui sautent un niveau (H1 → H3) dans les états vides et la fiche du voyage. | À reprendre avec C1. |
+| C5 | P3 | Titres qui sautent un niveau (H1 → H3) dans les états vides et la fiche du voyage. | À reprendre (l'accueil n'a plus l'état vide « Rien de prévu », remplacé par une ligne en v5.27). |
 
 ## Ce qui a été laissé de côté
 

@@ -709,6 +709,14 @@ const fmtDevise = (n, devise = "MAD") => `${fmt(n, 2)} ${devise === "EUR" ? "€
 function versMAD(montant, devise) {
   return devise === "EUR" ? num(montant) * S.params.tauxEUR : num(montant);
 }
+/** Fige sur une facture en euros le taux EUR → MAD du moment où elle est émise (cours du jour reçu du relais, sinon celui des Réglages) : sa contre-valeur en MAD ne bouge plus. */
+function figerTauxPiece(p) {
+  if (!p || (p.devise || "MAD") !== "EUR" || num(p.tauxEUR) > 0) return p;
+  const i = S.params.tauxEURInfo;
+  p.tauxEUR = num(S.params.tauxEUR);
+  p.tauxEURInfo = i?.date ? { date: i.date, source: i.source || "", officiel: !!i.officiel } : { date: today(), source: "reglages" };
+  return p;
+}
 
 /** Coût d'une commande en MAD : trajet lié (gasoil + péages) + ferry + frais chauffeur + autres. */
 function coutCommande(c) {
@@ -820,7 +828,7 @@ function creerFactureVoyages(voyages, opts = {}) {
   const f = { id: uid(), numero: opts.numero || prochainNumero("FAC", S.factures, "numero"), clientId: c0, voyageIds: voyages.map((v) => v.id), date,
     echeance: dateISO(Date.parse(date + "T00:00:00Z") + (client?.delai ?? S.params.delaiPaiement) * 86400000), devise, tva: opts.tva ?? S.params.tvaDefaut, statut: "emise",
     lignes: voyages.map((v, i) => ({ designation: (i === 0 && opts.designation) || designationVoyage(v), montant: i === 0 && opts.montant !== undefined ? num(opts.montant) : (v.devise || "MAD") === devise ? num(v.prix) : versMAD(v.prix, v.devise) })) };
-  S.factures.push(f); for (const v of voyages) v.factureId = f.id;
+  figerTauxPiece(f); S.factures.push(f); for (const v of voyages) v.factureId = f.id;
   if (typeof ajouterAttentesFacture === "function" && typeof commandeAller === "function") ajouterAttentesFacture(f, voyages.map(commandeAller).filter(Boolean)); // attente aux quais de l'aller (quais.js)
   return f;
 }

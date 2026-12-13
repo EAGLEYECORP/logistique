@@ -1,5 +1,19 @@
 # Changelog
 
+## 5.28.0 — Export pour le comptable
+
+- **Réglages → Données → « Export pour le comptable »** : on choisit le mois (le mois dernier est proposé), on voit les totaux en dirhams (factures, avoirs, ventes nettes, encaissements) et on télécharge un ZIP de trois fichiers pour Excel :
+  - **ventes** : factures et avoirs dans le même fichier, les avoirs en négatif avec leur facture d'origine ; numéro, date, client, pays, ICE (ou n° de TVA d'un client étranger), HT, taux de TVA, TVA, TTC, devise, taux de change, d'où vient ce taux, contre-valeur en MAD, échéance ;
+  - **encaissements** : date, facture, client, mode, référence, montant, devise et contre-valeur en MAD (les dirhams réellement reçus quand le relevé bancaire les donne, sinon au taux de la facture) ; un écart abandonné (frais bancaires…) a sa propre ligne ;
+  - **récapitulatif** : totaux par taux de TVA, encaissements par mode, et les points qui restent à corriger.
+  Les fichiers s'ouvrent directement dans Excel en français (accents, point-virgule, virgule décimale, dates jj/mm/aaaa, montants à deux décimales). Au téléphone, « Partager les fichiers » envoie les trois CSV par WhatsApp ou e-mail (le partage du téléphone n'accepte pas les ZIP). La carte garde la date du dernier export de chaque mois.
+- **Contrôles avant l'envoi, corrigés sur place** : votre ICE manquant (« Compléter » ouvre la fiche de l'entreprise) ; ICE d'un client marocain manquant ou qui n'a pas 15 chiffres (champ dans la carte, enregistré sur la fiche du client) ; client étranger sans n° de TVA ; numéro de facture ou d'avoir sauté, en double, ou dates dans le désordre ; facture en euros sans taux de change (champ dans la carte, avec le taux figé du voyage proposé quand il existe). L'export n'est jamais bloqué : ce qui reste est écrit dans le récapitulatif.
+- **Le taux de change est figé sur chaque nouvelle facture en euros** au moment où elle est faite (cours officiel du jour reçu par le relais, sinon le taux des Réglages, et c'est noté) ; un avoir reprend le taux de sa facture. Les anciennes factures en euros n'ont pas de taux : l'export les signale au lieu d'en inventer un.
+- **Ce que l'export ne décide pas** : il reprend ce qui est sur les factures. Le traitement de la TVA du transport international (taux, exonération) se voit avec votre comptable ; la carte et le récapitulatif le disent.
+- Depuis la page Factures, un lien « Export pour le comptable » mène à la carte. Les profils qui ne voient pas les prix (exploitation, chauffeur…) n'ont ni la carte ni le lien.
+- Nouveaux libellés traduits en arabe.
+- Parcours de bout en bout n° 19 : contrôles affichés, ICE refusé puis enregistré, taux enregistré, corrections gardées après rechargement, avoir en négatif, ZIP téléchargé et relu (trois fichiers, en-têtes, dates, taux, montants en MAD), téléphone sans débordement, profil sans les prix.
+
 ## 5.27.0 — Accueil du matin
 
 - **« À traiter » en tête de l'accueil** : en ouvrant l'application, on voit d'abord quoi faire (l'urgent, puis ce qui est à surveiller) et « Aujourd'hui et demain ». Avec les données d'exemple, « À traiter » commençait à 3 984 px au téléphone (près de cinq écrans plus bas) ; il est maintenant dans le premier écran (457 px). Au bureau : de 1 562 à 341 px. L'accueil passe de 7,4 à 5,7 écrans au téléphone, de 4,5 à 3,7 au bureau.

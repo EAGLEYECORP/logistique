@@ -49,7 +49,7 @@ function facturerAttente(c) {
   const lignes = lignesAttente(c); if (!lignes.length) return toast("Rien à facturer.", "warn");
   const cl = parId(S.clients, c.clientId), date = today(), devise = lignes[0].devise;
   const f = { id: uid(), numero: prochainNumero("FAC", S.factures, "numero"), clientId: c.clientId, commandeIds: [], date, echeance: dateISO(Date.parse(date + "T00:00:00Z") + (cl?.delai ?? S.params.delaiPaiement) * 86400000), devise, tva: S.params.tvaDefaut, statut: "emise", lignes: [] };
-  const n = ajouterAttentesFacture(f, [c]); S.factures.push(f); sauver();
+  const n = ajouterAttentesFacture(f, [c]); figerTauxPiece(f); S.factures.push(f); sauver();
   toast(`Facture ${f.numero} : ${n} ligne(s) d'attente · ${fmtDevise(totauxFacture(f).ttc, f.devise)}`); rafraichir();
 }
 function resumeAttenteCommande(c) {

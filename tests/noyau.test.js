@@ -10,7 +10,7 @@ const ctx = vm.createContext({
   console, crypto: globalThis.crypto, TextEncoder, TextDecoder, Uint8Array, Uint32Array, ArrayBuffer, DataView, Blob, Response,
   setTimeout, clearTimeout, indexedDB: undefined,
 });
-for (const f of ["data.js", "noyau.js", "aller_retour.js", "lecture_commande.js", "boite.js", "documents_commande.js", "pieces_demande.js", "quais.js", "quais_gps.js", "fret_retour.js", "devis.js", "plein.js", "relances.js", "encaissements.js", "pdf.js", "facture_pdf.js", "impression.js", "preuve_pdf.js", "adm.js", "gps.js", "conformite.js", "pilotage.js", "couts.js", "rentabilite.js", "capture.js", "tresorerie.js", "rapprochement.js", "investissement.js", "anomalies.js", "optimisation.js", "journal.js", "prevision.js", "jalons_notifications.js", "comptes.js", "planning.js", "portuaire.js", "passages.js", "ports_gps.js", "fiche.js", "liens.js", "itineraire.js", "coupures.js", "veille_relais.js", "resume_client.js", "mise_en_service.js", "dictee.js", "creneaux.js", "prixjour.js", "ia.js", "stockage.js", "sauvegarde.js"]) vm.runInContext(fs.readFileSync(path.join(racine, f), "utf8"), ctx, { filename: f });
+for (const f of ["data.js", "noyau.js", "aller_retour.js", "lecture_commande.js", "boite.js", "documents_commande.js", "pieces_demande.js", "quais.js", "quais_gps.js", "fret_retour.js", "devis.js", "plein.js", "relances.js", "encaissements.js", "pdf.js", "facture_pdf.js", "impression.js", "preuve_pdf.js", "adm.js", "gps.js", "conformite.js", "pilotage.js", "couts.js", "rentabilite.js", "capture.js", "tresorerie.js", "rapprochement.js", "investissement.js", "anomalies.js", "optimisation.js", "journal.js", "prevision.js", "jalons_notifications.js", "comptes.js", "planning.js", "portuaire.js", "passages.js", "ports_gps.js", "fiche.js", "liens.js", "itineraire.js", "coupures.js", "veille_relais.js", "resume_client.js", "mise_en_service.js", "dictee.js", "creneaux.js", "prixjour.js", "ia.js", "stockage.js", "sauvegarde.js", "comptable.js"]) vm.runInContext(fs.readFileSync(path.join(racine, f), "utf8"), ctx, { filename: f });
 vm.runInContext("function libIntervention(t) { return t; }", ctx); // défini par app.js (interface)
 // N.xxx lit n'importe quelle déclaration de premier niveau ; N.S = … remplace l'état.
 const N = new Proxy({}, {
@@ -1999,7 +1999,7 @@ test("arabe : chaque libellé fixe des écrans de direction, d'opérations, de r
   const c = vm.createContext({}); vm.runInContext(code + ";this.AR = AR; this.traduireTexte = traduireTexte;", c);
   const pats = [/section-title"[^>]*>([^<$]+?)(?: · \$\{|<\/)/g, /<h2>([^<$]+?)(?:<\/h2>| · \$\{)/g, /\btitre: "([^"]+)"/g, /\bsous: "([^"]+)"/g, /class="l">(?:\$\{ic\("[a-z]+"\)\} )?([^<$]+)<\/div>/g, /\bbtn\("[a-z-]+", "([^"$]+)"/g, /<div class="groupe">([^<$]+?)(?: · |<)/g, /<th(?: class="r")?>([^<$]+)<\/th>/g];
   const manquants = new Set(), vus = new Set();
-  for (const f of ["direction.js", "operations.js", "notifier.js", "cockpit.js", "marge.js", "depenses.js", "calendrier.js", "passages_ui.js", "aller_retour_ui.js", "lecture_commande_ui.js", "documents_commande_ui.js", "quais_ui.js", "fret_retour_ui.js", "devis_ui.js", "plein_ui.js", "envoi_facture_ui.js", "relais_ui.js", "ports_gps_ui.js", "fiche_ui.js", "factures_voyages.js", "boite_ui.js", "liens_ui.js", "itineraire_ui.js", "coupures_ui.js", "creneaux_ui.js", "chauffeur_ui.js", "rapprochement_ui.js", "encaissements_ui.js"]) {
+  for (const f of ["direction.js", "operations.js", "notifier.js", "cockpit.js", "marge.js", "depenses.js", "calendrier.js", "passages_ui.js", "aller_retour_ui.js", "lecture_commande_ui.js", "documents_commande_ui.js", "quais_ui.js", "fret_retour_ui.js", "devis_ui.js", "plein_ui.js", "envoi_facture_ui.js", "relais_ui.js", "ports_gps_ui.js", "fiche_ui.js", "factures_voyages.js", "boite_ui.js", "liens_ui.js", "itineraire_ui.js", "coupures_ui.js", "creneaux_ui.js", "chauffeur_ui.js", "rapprochement_ui.js", "encaissements_ui.js", "comptable_ui.js"]) {
     const s = fs.readFileSync(path.join(racine, f), "utf8");
     for (const p of pats) for (const m of s.matchAll(p)) { const t = m[1].trim(); if (!t || /[{}]/.test(t) || !/[a-zé]/i.test(t)) continue; vus.add(t); if (!c.AR[t]) manquants.add(`${f} : ${t}`); }
   }
@@ -3505,6 +3505,99 @@ test("rapprochement bancaire et acomptes : le montant attendu est le reste dû ;
   assert.deepStrictEqual([r.statut, r.nature], ["probable", "partiel"]); assert.match(sp(r.raison), /2 500,00 reçus sur 6 000,00 MAD dus : encaissement partiel \(le reste, 3 500,00, restera dû\)/);
   assert.strictEqual(N.appliquerRapprochement([{ ligne: r.ligne, factureIds: r.factureIds, mode: "virement", nature: r.nature, devise: "MAD" }]), 1);
   assert.strictEqual(N.resteFacture(f), 3500); assert.strictEqual(f.statut, "emise"); assert.strictEqual(N.S.rapprochements[0].id, "b");
+});
+
+
+test("export comptable : journal des ventes (avoirs en négatif, contre-valeur en MAD au taux de la facture), journal des encaissements (dirhams crédités, écarts), récapitulatif par taux de TVA", () => {
+  N.S.entreprise = { nom: "Atlas Fret", ice: "001234567000089" }; N.S.params.tauxEUR = 10.8;
+  N.S.clients = [{ id: "k1", nom: "Souss Export", ice: "001122334455667" }, { id: "k2", nom: "Distribution Sud", pays: "France", ice: "FR123" }, { id: "k3", nom: "Textiles Tanger", pays: "Maroc" }];
+  const F = (id, numero, clientId, ht, o = {}) => ({ id, numero, clientId, commandeIds: [], date: "2026-11-03", echeance: "2026-12-03", devise: "MAD", tva: 14, statut: "emise", lignes: [{ designation: "Transport Agadir → Perpignan", montant: ht }], ...o });
+  const f0 = F("f0", "FAC-2026-0039", "k1", 5000, { date: "2026-10-28" }), f1 = F("f1", "FAC-2026-0040", "k1", 10000);
+  const f2 = F("f2", "FAC-2026-0041", "k2", 2000, { date: "2026-11-05", devise: "EUR", tva: 0, tauxEUR: 10.85, tauxEURInfo: { date: "2026-11-05", source: "Bank Al-Maghrib", officiel: true } });
+  const f3 = F("f3", "FAC-2026-0043", "k3", 1000, { date: "2026-11-20", devise: "EUR", tva: 0 }), f4 = F("f4", "FAC-2026-0044", "k1", 3000, { date: "2026-12-01" });
+  N.S.factures = [f0, f1, f2, f3, f4]; N.S.avoirs = [];
+  assert.strictEqual(N.creerAvoir(f1, { montantHT: 1000, motif: "remise", date: "2026-11-15" }).ok, true);
+  assert.strictEqual(N.enregistrerPaiement(f0, { montant: 5700, date: "2026-11-10", ref: "VIR 1" }).ok, true);
+  assert.strictEqual(N.enregistrerPaiement(f2, { montant: 2000, date: "2026-11-25", source: "releve", recuMad: 21800 }).ok, true);
+  assert.strictEqual(N.enregistrerPaiement(f1, { montant: 10250, date: "2026-11-28", mode: "cheque", solder: true, motifEcart: "frais" }).ok, true);
+  assert.strictEqual(N.enregistrerPaiement(f0, { montant: 1, date: "2026-11-30" }).erreur !== undefined, true, "f0 soldée");
+
+  const v = N.journalVentes("2026-11");
+  assert.deepStrictEqual([...v.map((l) => l.numero)], ["FAC-2026-0040", "FAC-2026-0041", "AV-2026-0001", "FAC-2026-0043"], "les pièces du mois, par date ; ni octobre ni décembre");
+  const av = v[2]; assert.deepStrictEqual([av.type, av.factureOrigine, av.ht, av.tva, av.ttc, av.htMad, av.ttcMad, av.remarque], ["Avoir", "FAC-2026-0040", -1000, -140, -1140, -1000, -1140, "Avoir partiel — Remise ou geste commercial"]);
+  assert.strictEqual(v[0].remarque, "Avoir AV-2026-0001");
+  const e2 = v[1]; assert.deepStrictEqual([e2.devise, e2.taux, e2.htMad, e2.ttcMad, e2.sourceTaux, e2.pays, e2.ice], ["EUR", 10.85, 21700, 21700, "cours officiel Bank Al-Maghrib du 05/11/2026", "France", "FR123"]);
+  assert.deepStrictEqual([v[3].taux, v[3].htMad, v[3].sourceTaux], [null, null, "taux à saisir"], "facture en euros sans taux : contre-valeur vide, jamais inventée");
+
+  const e = N.journalEncaissements("2026-11");
+  assert.deepStrictEqual([...e.map((l) => [l.date, l.facture, l.nature, l.mode, l.montant, l.devise, l.mad, l.base, l.origine])], [
+    ["2026-11-10", "FAC-2026-0039", "Encaissement", "Virement", 5700, "MAD", 5700, "", "saisie"],
+    ["2026-11-25", "FAC-2026-0041", "Encaissement", "Virement", 2000, "EUR", 21800, "dirhams crédités en banque", "relevé bancaire"],
+    ["2026-11-28", "FAC-2026-0040", "Encaissement", "Chèque", 10250, "MAD", 10250, "", "saisie"],
+    ["2026-11-28", "FAC-2026-0040", "Écart abandonné", "Frais bancaires", 10, "MAD", 10, "", "saisie"]], "une facture d'octobre payée en novembre est au journal de novembre");
+
+  const r = N.recapComptable("2026-11"), t0 = r.taux.find((x) => x.taux === 0), t14 = r.taux.find((x) => x.taux === 14);
+  assert.deepStrictEqual([t0.factures.n, t0.factures.ht, t0.sansTaux], [1, 21700, 1]);
+  assert.deepStrictEqual([t14.factures.ht, t14.factures.tva, t14.avoirs.ht, t14.avoirs.tva, t14.net.ht, t14.net.tva, t14.net.ttc], [10000, 1400, -1000, -140, 9000, 1260, 10260]);
+  assert.deepStrictEqual([r.sansTaux, r.encaissements.n, r.encaissements.total, r.encaissements.ecarts], [1, 3, 37750, 10], "écart abandonné : pas de l'argent reçu");
+  assert.deepStrictEqual([...r.encaissements.modes.map((x) => [...x])], [["Virement", 27500], ["Chèque", 10250]]);
+});
+
+test("export comptable : contrôles (ICE, n° de TVA, numéro sauté ou en double, dates dans le désordre, taux manquant ou des Réglages) ; saisie du taux ; taux figé à l'émission", () => {
+  N.S.entreprise = { nom: "Atlas Fret" }; N.S.params.tauxEUR = 10.8;
+  N.S.clients = [{ id: "k1", nom: "Souss Export", ice: "0011 2233 4455 667" }, { id: "k2", nom: "Distribution Sud", pays: "France" }, { id: "k3", nom: "Textiles Tanger", ice: "12345" }];
+  const F = (id, numero, clientId, o = {}) => ({ id, numero, clientId, commandeIds: [], date: "2026-11-03", echeance: "2026-12-03", devise: "MAD", tva: 0, statut: "emise", lignes: [{ designation: "T", montant: 1000 }], ...o });
+  N.S.factures = [F("f1", "FAC-2026-0112", "k1"), F("f2", "FAC-2026-0114", "k2", { devise: "EUR", date: "2026-11-06" }), F("f3", "FAC-2026-0115", "k3", { date: "2026-11-05" }), F("f4", "FAC-2026-0116", "k1", { devise: "EUR", date: "2026-11-07", tauxEUR: 10.8, tauxEURInfo: { date: "2026-11-07", source: "reglages" } })];
+  N.S.voyages = [{ id: "v2", ref: "V-2026-0050", factureId: "f2", tauxEUR: 10.9123 }]; N.S.avoirs = [];
+  const c = N.controlesComptables("2026-11"), code = (k) => c.filter((x) => x.code === k);
+  assert.match(code("ice-entreprise")[0].texte, /Réglages → Général → Entreprise/);
+  assert.deepStrictEqual([...code("ice-client").map((x) => [x.clientId, x.texte])], [["k3", "« 12345 » : 15 chiffres attendus — FAC-2026-0115."]], "ICE avec espaces accepté ; 5 chiffres refusé");
+  assert.deepStrictEqual([code("tva-client")[0].niveau, code("tva-client")[0].clientId], ["verifier", "k2"], "client étranger : n° de TVA à vérifier, pas un ICE");
+  assert.match(code("numero-saute")[0].texte, /^FAC-2026-0113 : aucune pièce/); assert.ok(!code("numero-saute")[0].texte.includes("0001"), "la série commence au premier numéro de l'application");
+  assert.match(code("dates-desordre")[0].texte, /FAC-2026-0115 \(05\/11\/2026\) avant FAC-2026-0114 \(06\/11\/2026\)/);
+  const tm = code("taux-manquant"); assert.deepStrictEqual([tm.length, tm[0].pieceId, tm[0].niveau, tm[0].propose.taux], [1, "f2", "corriger", 10.9123]); assert.match(tm[0].propose.source, /V-2026-0050/);
+  assert.match(code("taux-reglages")[0].texte, /FAC-2026-0116 \(10,8000\) : taux des Réglages/);
+  assert.match(N.saisirTauxPiece(N.S.factures[1], 109), /entre 5 et 20/); assert.strictEqual(N.saisirTauxPiece(N.S.factures[1], "10,9123"), "");
+  assert.strictEqual(N.controlesComptables("2026-11").filter((x) => x.code === "taux-manquant").length, 0); assert.strictEqual(N.journalVentes("2026-11").find((l) => l.numero === "FAC-2026-0114").htMad, 10912.3);
+  assert.match(N.journalVentes("2026-11").find((l) => l.numero === "FAC-2026-0114").sourceTaux, /^saisi le /);
+  const n = N.controleNumeros("AV", [{ numero: "AV-2026-0003", date: "2026-11-01" }, { numero: "AV-2026-0003", date: "2026-11-02" }, { numero: "AV-2026-0004", date: "2026-12-02" }], "2026", "2026-11-30");
+  assert.deepStrictEqual([[...n.manquants], [...n.doubles], n.premier], [[], ["AV-2026-0003"], "AV-2026-0003"], "un numéro émis après le mois n'est pas compté");
+  // taux figé à l'émission : cours du jour reçu du relais, sinon celui des Réglages ; une facture en dirhams n'en a pas
+  N.S.params.tauxEURInfo = { date: "2026-11-20", source: "Bank Al-Maghrib", officiel: true };
+  const g = N.figerTauxPiece({ devise: "EUR" }); assert.deepStrictEqual([g.tauxEUR, g.tauxEURInfo.officiel, N.sourceTaux(g.tauxEURInfo)], [10.8, true, "cours officiel Bank Al-Maghrib du 20/11/2026"]);
+  assert.strictEqual(N.figerTauxPiece({ devise: "EUR", tauxEUR: 11 }).tauxEUR, 11, "un taux déjà figé ne bouge pas"); assert.strictEqual(N.figerTauxPiece({ devise: "MAD" }).tauxEUR, undefined);
+  delete N.S.params.tauxEURInfo; assert.match(N.sourceTaux(N.figerTauxPiece({ devise: "EUR" }).tauxEURInfo), /^taux des Réglages au /);
+  N.S.voyages = [{ id: "v9", ref: "V-9", clientId: "k2", devise: "EUR", prix: 2000, origine: "Agadir", destination: "Perpignan" }];
+  assert.strictEqual(N.creerFactureVoyages(N.S.voyages).tauxEUR, 10.8, "facture d'un voyage en euros : taux figé");
+});
+
+test("export comptable : ZIP de trois CSV pour Excel en français (BOM, « ; », virgule, dates jj/mm/aaaa, taux à 4 décimales), texte jamais pris pour une formule", async () => {
+  N.S.entreprise = { nom: "Atlas Fret", ice: "001234567000089" };
+  N.S.clients = [{ id: "k1", nom: "=HYPERLINK(\"x\")", ice: "001122334455667" }];
+  N.S.factures = [{ id: "f1", numero: "FAC-2026-0001", clientId: "k1", date: "2026-11-03", echeance: "2026-12-03", devise: "EUR", tva: 0, statut: "emise", tauxEUR: 10.85, tauxEURInfo: { date: "2026-11-03", source: "Bank Al-Maghrib", officiel: true }, lignes: [{ designation: "+33 Perpignan", montant: 2000.5 }] }];
+  N.S.avoirs = [];
+  const z = N.exportComptableConstruire("2026-11"); assert.strictEqual(z.nom, "export-comptable-2026-11.zip");
+  const fichiers = await N.zipLire(z.octets), txt = (nom) => new TextDecoder("utf-8", { ignoreBOM: true }).decode(fichiers.find((f) => f.nom === nom).donnees);
+  assert.deepStrictEqual([...fichiers.map((f) => f.nom)], ["ventes-2026-11.csv", "encaissements-2026-11.csv", "recapitulatif-2026-11.csv"]);
+  const ventes = txt("ventes-2026-11.csv").split("\r\n");
+  assert.ok(ventes[0].startsWith(String.fromCharCode(0xfeff) + "\"Type\";\"N° de pièce\";\"Date\""), ventes[0].slice(0, 40));
+  assert.ok(ventes[1].includes("\"Facture\";\"FAC-2026-0001\";\"03/11/2026\"") && ventes[1].includes("\"'=HYPERLINK(\"\"x\"\")\"") && ventes[1].includes("\"2000,50\"") && ventes[1].includes("\"10,8500\"") && ventes[1].includes("\"21705,43\"") && ventes[1].includes("\"'+33 Perpignan\""), ventes[1]);
+  assert.strictEqual(txt("encaissements-2026-11.csv").split("\r\n").length, 1, "mois sans encaissement : les en-têtes quand même");
+  const recap = txt("recapitulatif-2026-11.csv"); assert.ok(recap.includes("Export comptable — novembre 2026") && recap.includes("\"Factures\";\"0\";\"1\";\"21705,43\""), recap);
+  assert.strictEqual(N.texteSur("-1 000"), "-1 000"); assert.strictEqual(N.texteSur("- remise"), "'- remise"); assert.strictEqual(N.texteSur("@x"), "'@x");
+  N.S.factures[0].paiements = [{ id: "p1", date: "2025-12-30", montant: 1 }]; // un mois plus ancien que les 12 derniers, mais avec un encaissement
+  assert.ok(N.moisComptables("2026-12-12").includes("2025-12") && N.moisComptables("2026-12-12")[0] === "2026-12");
+});
+
+test("rapprochement bancaire : une facture en euros payée en dirhams garde les dirhams crédités (contre-valeur de l'encaissement)", () => {
+  N.S.clients = [{ id: "k1", nom: "Logistica Iberia SL" }]; N.S.params.tauxEUR = 10.8;
+  const f = { id: "f5", numero: "FAC-2026-0016", clientId: "k1", date: "2026-11-02", echeance: "2026-12-02", devise: "EUR", tva: 0, statut: "emise", tauxEUR: 10.8, lignes: [{ designation: "T", montant: 1900 }] };
+  N.S.factures = [f]; N.S.avoirs = []; N.S.rapprochements = [];
+  const p = N.rapprocherReleve([{ id: "e", date: "2026-11-25", libelle: "VIR LOGISTICA IBERIA", montant: 20400 }], { devise: "MAD" }).propositions[0];
+  assert.strictEqual(p.nature, "change");
+  assert.strictEqual(N.appliquerRapprochement([{ ligne: p.ligne, factureIds: p.factureIds, mode: "virement", nature: p.nature, devise: "MAD" }]), 1);
+  assert.deepStrictEqual([f.paiements[0].montant, f.paiements[0].recuMad, f.statut], [1900, 20400, "payee"]);
+  assert.deepStrictEqual([N.journalEncaissements("2026-11")[0].mad, N.journalEncaissements("2026-11")[0].base], [20400, "dirhams crédités en banque"]);
 });
 
 (async () => {

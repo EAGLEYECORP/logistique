@@ -230,7 +230,7 @@ function facturerCommandes(cmds) {
     lignes: cmds.map((c) => ({ designation: `Transport ${lieu(c.origine, c.paysOrigine)} → ${lieu(c.destination, c.paysDest)}${c.marchandise ? " — " + c.marchandise : ""} · ${c.ref}${c.cmr ? " · CMR " + c.cmr : ""}${c.refClient ? " · réf. " + c.refClient : ""}`, montant: num(c.prix) })),
   };
   const nAttente = typeof ajouterAttentesFacture === "function" ? ajouterAttentesFacture(f, cmds) : 0; // attente aux quais (quais.js)
-  S.factures.push(f);
+  figerTauxPiece(f); S.factures.push(f);
   cmds.forEach((c) => { c.factureId = f.id; });
   sauver(); toast(`Facture ${f.numero} créée · ${fmtDevise(totauxFacture(f).ttc, f.devise)}${nAttente ? ` · ${nAttente} ligne(s) d'attente` : ""}`);
   rafraichir();
@@ -293,8 +293,8 @@ VUES.factures = {
       ], { valider: "Créer la facture" });
       if (!v) return;
       const client = parId(S.clients, v.clientId);
-      S.factures.push({ id: uid(), numero: prochainNumero("FAC", S.factures, "numero"), clientId: v.clientId, commandeIds: [], date: today(),
-        echeance: dateISO(Date.now() + (client?.delai ?? S.params.delaiPaiement) * 86400000), devise: v.devise, tva: num(v.tva), statut: "emise", lignes: [{ designation: v.designation, montant: num(v.montant) }] });
+      S.factures.push(figerTauxPiece({ id: uid(), numero: prochainNumero("FAC", S.factures, "numero"), clientId: v.clientId, commandeIds: [], date: today(),
+        echeance: dateISO(Date.now() + (client?.delai ?? S.params.delaiPaiement) * 86400000), devise: v.devise, tva: num(v.tva), statut: "emise", lignes: [{ designation: v.designation, montant: num(v.montant) }] }));
       sauver(); toast("Facture créée"); rafraichir();
     }
     // « payer », « avoir », « paiements », règle de suppression : encaissements_ui.js

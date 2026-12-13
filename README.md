@@ -46,7 +46,7 @@ commandes, clients, facturation, flotte, chauffeurs, trajets, douane, codes SH.
 | **Codes SH** | Recherche des 97 chapitres, vos codes habituels, **assistant IA** de classement (facultatif) |
 | **Mode chauffeur** | Écran unique verrouillé par PIN : mission, étapes, service, photos, plein |
 | **Rappels** | Notifications pour papiers, repos, factures, commandes ; même application fermée sur Android (Chrome, installée) |
-| **Données** | Sauvegarde ZIP/JSON/chiffrée, export Excel (CSV), copies automatiques quotidiennes, récupération en cas de perte |
+| **Données** | Sauvegarde ZIP/JSON/chiffrée, export Excel (CSV), **export pour le comptable** (ventes et avoirs, encaissements, TVA par taux, contre-valeur en MAD, contrôles ICE/numéros/taux, par mois), copies automatiques quotidiennes, récupération en cas de perte |
 
 Ergonomie : recherche globale **⌘K / Ctrl+K**, touche **N** (nouvel élément), liens directs (`#commandes`, `#factures`…), mode clair/sombre, bouton « + » flottant et menu « Plus » sur mobile, assistant de démarrage.
 
@@ -203,6 +203,7 @@ Automatique et sans action de votre part.
 | `langue.js` | Interface en arabe (RTL) : navigation, voyages, direction, opérations, rentabilité, notifications (testé) |
 | `photos.js` | Galerie et visionneuse de photos |
 | `impression.js` | Factures, ordres de transport, dossiers de douane (A4/PDF) |
+| `comptable.js`, `comptable_ui.js` | Export pour le comptable : journaux des ventes et des encaissements du mois, récapitulatif par taux de TVA, contrôles (ICE, numéros, taux de change), ZIP de CSV pour Excel ; carte de Réglages → Données |
 | `reglages.js` | Réglages en onglets, sauvegarde et restauration |
 | `notifications.js` | Rappels : autorisation, vérification, carte de réglage |
 | `chauffeur.js` | Mode chauffeur |
@@ -213,14 +214,14 @@ Automatique et sans action de votre part.
 | `vendor/leaflet/` | Bibliothèque de carte Leaflet 1.9.4 (BSD-2-Clause), embarquée |
 | `sw.js`, `manifest.webmanifest`, `icon*.png/svg` | Application installable, hors ligne, rappels en arrière-plan |
 | `serveur/empreintes.js` | Empreinte de chaque fichier préchargé, posée à la publication : une mise à jour ne télécharge que les fichiers qui ont changé |
-| `tests/noyau.test.js`, `tests/relais.test.js` | 286 tests (243 application, 43 relais) |
-| `tests/e2e/` | Essais de bout en bout : 18 parcours dans un vrai navigateur (téléphone et bureau), avec le vrai relais et de faux services d'e-mail (IMAP, SMTP) et d'itinéraire (openrouteservice) — `tests/faux-services.js` ; ils passent avant chaque publication |
+| `tests/noyau.test.js`, `tests/relais.test.js` | 290 tests (247 application, 43 relais) |
+| `tests/e2e/` | Essais de bout en bout : 19 parcours dans un vrai navigateur (téléphone et bureau), avec le vrai relais et de faux services d'e-mail (IMAP, SMTP) et d'itinéraire (openrouteservice) — `tests/faux-services.js` ; ils passent avant chaque publication |
 | `tests/captures.js`, `tests/donnees-captures.js` | Captures de référence de chaque page (téléphone, bureau, clair, sombre) comparées à chaque livraison — outil de développement, demande Playwright |
 | `DESIGN.md`, `docs/14-revue-interface.md` | Système de conception (couleurs, typographie, composants, règles) et dernière revue de l'interface |
 
 ```bash
 npm test      # logique métier, coûts, trésorerie, notifications, droits, relais (comptes, chiffrement, temps réel) — moins de 20 s
-npm run e2e   # 18 parcours de bout en bout (≈ 2 min) — demande Playwright : npm i --no-save playwright && npx playwright install chromium
+npm run e2e   # 19 parcours de bout en bout (≈ 2 min) — demande Playwright : npm i --no-save playwright && npx playwright install chromium
               #   --parcours boite,liens (quelques parcours) · --visible · --lent 300 · --liste · --url <adresse publiée> (sans les parcours du relais)
 node tests/captures.js --url http://localhost:8080/   # captures de chaque page comparées aux références (--accepter, --contre <adresse publiée>)
 ```

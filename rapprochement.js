@@ -236,7 +236,7 @@ function appliquerRapprochement(retenus, maintenant = Date.now()) {
     if (fs.length > 1) for (const f of fs) { if (enregistrerPaiement(f, { ...base, montant: resteFacture(f) }).ok) n++; }
     else {
       const f = fs[0], reste = resteFacture(f);
-      const x = r.nature === "change" ? enregistrerPaiement(f, { ...base, montant: reste, libelle: `${lib} — reçu ${fmt(r.ligne.montant, 2)} ${r.devise === "EUR" ? "€" : "MAD"}`.slice(0, 160) })
+      const x = r.nature === "change" ? enregistrerPaiement(f, { ...base, montant: reste, libelle: `${lib} — reçu ${fmt(r.ligne.montant, 2)} ${r.devise === "EUR" ? "€" : "MAD"}`.slice(0, 160), recuMad: r.devise === "EUR" ? 0 : r.ligne.montant })
         : enregistrerPaiement(f, { ...base, montant: Math.min(r.ligne.montant, reste), solder: r.nature === "frais", motifEcart: "frais" });
       if (x.ok) n++;
     }

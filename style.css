@@ -1271,3 +1271,15 @@ label.check.rb-check { display: flex; gap: 10px; align-items: flex-start; width:
     [dir="rtl"] .sous-onglets, [dir="rtl"] .segmented { animation-name: bord-estompe-rtl !important; }
   }
 }
+
+/* Export pour le comptable (Réglages → Données) */
+.compta-mois { display: grid; gap: 4px; max-width: 280px; margin-bottom: 12px; }
+.compta-totaux th, .compta-totaux td { white-space: nowrap; }
+.compta-totaux tr.total td { font-weight: 600; border-top: 1px solid var(--border); }
+@media (max-width: 720px) { .compta-totaux td.vide { display: none; } } /* encaissements : pas de HT ni de TVA, pas de ligne vide */
+.compta-controles li > span { flex: 1; min-width: 0; }
+.compta-controles .sub { overflow-wrap: anywhere; }
+.compta-fix { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; align-items: center; color: var(--text); }
+.compta-fix input { flex: 1 1 160px; max-width: 260px; min-height: 40px; }
+.compta-ok { display: flex; gap: 8px; align-items: center; color: var(--ok); margin: 4px 0 12px; }
+.compta-lien { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }

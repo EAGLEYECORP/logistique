@@ -94,6 +94,8 @@ const AR = {
   "Solde en banque à saisir": "أدخل رصيد البنك", "Aucun retard": "لا تأخير", "Aucun départ sous 7 jours": "لا انطلاق خلال 7 أيام", "Aucun voyage ce mois-ci": "لا رحلات هذا الشهر",
   "après les charges du mois": "بعد مصاريف الشهر", "charges fixes et générales": "التكاليف الثابتة والعامة", "Tout est à jour": "كل شيء محيّن", "ouverts": "مفتوحة",
   "Dépenses de la flotte par semaine": "مصاريف الأسطول أسبوعيا", "Lire la suite": "قراءة المزيد", "Réduire": "عرض أقل", "Relance": "تذكير",
+  // export pour le comptable
+  "Export pour le comptable": "تصدير للمحاسب", "Télécharger l'export": "تحميل التصدير", "Partager les fichiers": "مشاركة الملفات", "Avant d'envoyer": "قبل الإرسال", "Pièces": "الوثائق", "HT en MAD": "دون رسوم بالدرهم", "TVA en MAD": "الضريبة على القيمة المضافة بالدرهم", "TTC en MAD": "مع الرسوم بالدرهم", "Ventes nettes": "المبيعات الصافية",
 };
 const LANGUES = [["fr", "Français"], ["ar", "العربية"]];
 const langueActive = () => { try { return localStorage.getItem("logistique-langue") || "fr"; } catch { return "fr"; } };

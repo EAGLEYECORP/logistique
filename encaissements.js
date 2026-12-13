@@ -22,7 +22,7 @@ const libModePaiement = (p) => (p.mode === "ecart" ? libDe(MOTIFS_ECART, p.motif
  * Enregistre un encaissement sur une facture. solder : l'écart restant est abandonné (frais bancaires…) et la facture est soldée.
  * Renvoie { ok, paiement, ecart } ou { erreur }.
  */
-function enregistrerPaiement(f, { date = today(), montant, mode = "virement", ref = "", source = "manuel", libelle = "", solder = false, motifEcart = "frais" } = {}) {
+function enregistrerPaiement(f, { date = today(), montant, mode = "virement", ref = "", source = "manuel", libelle = "", solder = false, motifEcart = "frais", recuMad = 0 } = {}) {
   if (!f) return { erreur: "Facture introuvable." };
   const reste = resteFacture(f), m = arrondiMontant(montant);
   if (!factureOuverte(f)) return { erreur: "Cette facture n'a plus rien à encaisser." };
@@ -30,7 +30,7 @@ function enregistrerPaiement(f, { date = today(), montant, mode = "virement", re
   if (m > reste + 0.005) return { erreur: `Plus que le reste dû (${fmtDevise(reste, f.devise)}).` };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date))) return { erreur: "Date à saisir." };
   f.paiements = Array.isArray(f.paiements) ? f.paiements : [];
-  const p = { id: uid(), date, montant: Math.min(m, reste), mode: MODES_PAIEMENT.some(([k]) => k === mode) ? mode : "virement", source, ...(ref ? { ref: String(ref).slice(0, 60) } : {}), ...(libelle ? { libelle: String(libelle).slice(0, 160) } : {}) };
+  const p = { id: uid(), date, montant: Math.min(m, reste), mode: MODES_PAIEMENT.some(([k]) => k === mode) ? mode : "virement", source, ...(ref ? { ref: String(ref).slice(0, 60) } : {}), ...(libelle ? { libelle: String(libelle).slice(0, 160) } : {}), ...(f.devise === "EUR" && num(recuMad) > 0 ? { recuMad: arrondiMontant(recuMad) } : {}) }; // dirhams crédités en banque pour une facture en euros
   f.paiements.push(p);
   const apres = arrondiMontant(reste - p.montant);
   let ecart = null;

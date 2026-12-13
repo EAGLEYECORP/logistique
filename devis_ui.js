@@ -4,21 +4,27 @@
    · « Chiffrer » sur une demande : coût de l'aller-retour, chance de retour, prix plancher, prix conseillé (et à 10 / 20 %),
      prix passés du client et du corridor ; prix et validité → devis imprimable, envoyé par WhatsApp ou e-mail dans la langue du client ;
    · « Accepté » (la commande est confirmée) ou « Perdu » (motif, prix du concurrent) ; taux de devis gagnés sur 90 jours ;
-   · Réglages : marge visée, fret du détroit par défaut.
+   · devis en ligne (relais 2.4.0) : le lien part avec le devis ; le client l'accepte ou le refuse sur son téléphone, sans compte ;
+     sa réponse confirme la commande (ou la marque perdue), « vu le … » sur la ligne, « Relancer » quand il reste sans réponse ;
+   · Réglages : marge visée, fret du détroit par défaut, relance des devis.
    Logique pure dans devis.js.
    ============================================================ */
 
 const LIB_ETAT_DEVIS = { a_chiffrer: ["À chiffrer", "warn"], envoye: ["Devis envoyé", "neutral"], expire: ["Devis expiré", "danger"], gagne: ["Devis gagné", "ok"], perdu: ["Perdu", "danger"] };
 const fmtPrix = (x, d) => `${fmt(x, 0)} ${d === "EUR" ? "€" : "MAD"}`;
+/** Le devis en ligne : ouvert ou non par le client (relevé sur le relais). */
+const etatEnLigne = (c) => (lienDevisAJour(c) ? ` · ${c.lienDevis.vu ? `vu le ${dateFr(String(c.lienDevis.vu).slice(0, 10))}` : "en ligne, pas encore ouvert"}` : "");
 function puceDevis(c) {
   const e = etatDevis(c); if (!e || e === "gagne") return "";
   const [lib, niv] = LIB_ETAT_DEVIS[e];
-  return `<span class="sub">${badge(lib, niv)}${c.devis && e !== "perdu" ? ` ${fmtPrix(c.devis.prix, c.devis.devise)} · jusqu'au ${dateFr(c.devis.validite)}` : ""}${e === "perdu" ? ` ${esc(libDe(MOTIFS_PERTE, c.perdu.motif))}${c.perdu.prixConcurrent ? ` · concurrent ${fmtPrix(c.perdu.prixConcurrent, c.devise)}` : ""}` : ""}</span>`;
+  return `<span class="sub">${badge(lib, niv)}${c.devis && e !== "perdu" ? ` ${fmtPrix(c.devis.prix, c.devis.devise)} · jusqu'au ${dateFr(c.devis.validite)}${e === "envoye" ? etatEnLigne(c) : ""}` : ""}${e === "perdu" ? ` ${esc(libDe(MOTIFS_PERTE, c.perdu.motif))}${c.perdu.enLigne ? " · refusé en ligne" : ""}${c.perdu.prixConcurrent ? ` · concurrent ${fmtPrix(c.perdu.prixConcurrent, c.devise)}` : ""}` : ""}</span>`;
 }
+/** La relance est-elle due (N jours après l'envoi, devis toujours valable, sans réponse) ? */
+const relanceDevisDue = (c) => { const q = quandRelanceDevis(c); return etatDevis(c) === "envoye" && !c.devis?.reponse && q !== null && q <= Date.now(); };
 function actionsDevis(c) {
   const e = etatDevis(c); if (!e || e === "gagne") return "";
   if (e === "perdu") return btn("devis-rouvrir", "Rouvrir", { id: c.id, cls: "btn ghost sm" });
-  return `${btn("devis-chiffrer", e === "a_chiffrer" ? "Chiffrer" : "Devis", { id: c.id, icone: "receipt", cls: `btn ${e === "a_chiffrer" ? "" : "ghost "}sm` })}${c.devis ? btn("devis-accepte", "Accepté", { id: c.id, icone: "check", cls: "btn sm" }) + btn("devis-perdu", "Perdu", { id: c.id, cls: "btn ghost sm" }) : ""}`;
+  return `${relanceDevisDue(c) ? btn("devis-relancer", "Relancer", { id: c.id, icone: "mail", cls: "btn ghost sm" }) : ""}${btn("devis-chiffrer", e === "a_chiffrer" ? "Chiffrer" : "Devis", { id: c.id, icone: "receipt", cls: `btn ${e === "a_chiffrer" ? "" : "ghost "}sm` })}${c.devis ? btn("devis-accepte", "Accepté", { id: c.id, icone: "check", cls: "btn sm" }) + btn("devis-perdu", "Perdu", { id: c.id, cls: "btn ghost sm" }) : ""}`;
 }
 
 async function chiffrerCommande(c) {
@@ -40,13 +46,36 @@ async function chiffrerCommande(c) {
   noterDevis(c, { prix: f.prix, validiteJours: num(f.validite, 7) }); sauver(); rafraichir();
   await envoyerDevis(c);
 }
-async function envoyerDevis(c) {
-  const t = texteDevis(c), cl = parId(S.clients, c.clientId) || {}, tel = typeof telInternational === "function" ? telInternational(cl.tel) : "";
-  const liens = [btn("devis-imprimer", "Imprimer le devis (PDF)", { id: c.id, icone: "print", cls: "btn" })];
-  if (tel) liens.push(`<a class="btn ghost" href="https://wa.me/${tel}?text=${encodeURIComponent(t.texte)}" target="_blank" rel="noopener">WhatsApp — ${esc(cl.tel)}</a>`);
-  if (cl.email) liens.push(`<a class="btn ghost" href="mailto:${esc(cl.email)}?subject=${encodeURIComponent(t.sujet)}&body=${encodeURIComponent(t.texte)}">E-mail — ${esc(cl.email)}</a>`);
-  await modale({ titre: `Envoyer le devis ${c.ref}`, valider: "Fermer", annuler: "", corps: `<div class="liens-envoi">${liens.join("")}</div><textarea rows="8" readonly style="width:100%;margin-top:10px">${esc(t.texte)}</textarea><p class="hint">Quand le client répond : « Accepté » confirme la commande ; « Perdu » garde le motif pour vos prochains prix.</p>` });
+let relaisSansDevis = false; // relais d'avant la 2.4.0 : pas de devis en ligne
+/**
+ * Adresse du devis en ligne de la commande (créé s'il n'existe pas, ou recréé quand le prix ou la validité ont changé : l'ancien lien est révoqué,
+ * le client ne peut plus accepter un ancien prix) ; "" sans relais.
+ */
+async function lienDevisPour(c) {
+  if (typeof partageRelais !== "function" || !partageRelais() || !c?.devis) return "";
+  if (lienDevisAJour(c) && lienActif(c.lienDevis)) return urlLien(c.lienDevis);
+  if (c.lienDevis?.id) { try { await partageAppel("DELETE", `/api/liens/${c.lienDevis.id}`); } catch { /* déjà révoqué ou expiré */ } delete c.lienDevis; }
+  try {
+    const r = await partageAppel("POST", "/api/liens", corpsLienDevis(c));
+    c.lienDevis = { id: r.id, chemin: r.chemin, expire: r.expire, cree: new Date().toISOString(), date: c.devis.date, prix: num(c.devis.prix), validite: c.devis.validite }; relaisSansDevis = false; sauver();
+    return urlLien(c.lienDevis);
+  } catch (e) { if (/type/i.test(e.message)) relaisSansDevis = true; else toast(`Devis en ligne : ${e.message}`, "warn"); return ""; }
 }
+/** Fenêtre d'envoi d'un devis (ou de sa relance) : PDF, WhatsApp et e-mail préremplis dans la langue du client, adresse du devis en ligne. */
+async function fenetreEnvoiDevis(c, { relance = false } = {}) {
+  const url = await lienDevisPour(c), t = relance ? texteRelanceDevis(c, url) : texteDevis(c, url), cl = parId(S.clients, c.clientId) || {}, tel = typeof telInternational === "function" ? telInternational(cl.tel) : "";
+  const liens = relance ? [] : [btn("devis-imprimer", "Imprimer le devis (PDF)", { id: c.id, icone: "print", cls: "btn" })];
+  if (tel) liens.push(`<a class="btn ${relance ? "" : "ghost"}" href="https://wa.me/${tel}?text=${encodeURIComponent(t.texte)}" target="_blank" rel="noopener">WhatsApp — ${esc(cl.tel)}</a>`);
+  if (cl.email) liens.push(`<a class="btn ghost" href="mailto:${esc(cl.email)}?subject=${encodeURIComponent(t.sujet)}&body=${encodeURIComponent(t.texte)}">E-mail — ${esc(cl.email)}</a>`);
+  if (url) liens.push(`<button type="button" class="btn ghost" data-copier="${esc(url)}">Copier le lien</button>`);
+  const enLigne = url ? `<label class="f full" style="margin-top:12px">Devis en ligne<input value="${esc(url)}" readonly onclick="this.select()"></label>` : "";
+  const aide = url ? "Le client voit le devis sur son téléphone, sans compte, et l'accepte (avec son nom) ou le refuse : vous êtes prévenu, et son accord confirme la commande."
+    : relaisSansDevis ? "Pour que le client accepte en ligne, mettez le relais à jour (version 2.4.0). En attendant : « Accepté » confirme la commande ; « Perdu » garde le motif pour vos prochains prix."
+    : "Quand le client répond : « Accepté » confirme la commande ; « Perdu » garde le motif pour vos prochains prix.";
+  await modale({ titre: `${relance ? "Relancer" : "Envoyer"} le devis ${c.ref}`, valider: "Fermer", annuler: "", corps: `<div class="liens-envoi">${liens.join("")}</div>${enLigne}<textarea rows="8" readonly style="width:100%;margin-top:10px">${esc(t.texte)}</textarea><p class="hint">${esc(aide)}</p>` });
+  if (relance) { c.devis.relance = today(); sauver(); rafraichir(); }
+}
+const envoyerDevis = (c) => fenetreEnvoiDevis(c);
 function imprimerDevis(c) {
   const cl = parId(S.clients, c.clientId) || {}, d = c.devis || { prix: c.prix, devise: c.devise, date: today(), validite: "" }, k = typeof conditionsAttente === "function" ? conditionsAttente(c) : null;
   ouvrirImpression(`Devis ${c.ref}`, `${enteteDoc("Devis", [`N° <strong style="color:#0f172a">${l(c.ref)}</strong>`, `Du ${dateFr(d.date)}`, d.validite ? `Valable jusqu'au ${dateFr(d.validite)}` : ""].filter(Boolean))}
@@ -74,6 +103,7 @@ async function agirDevis(act, id) {
   if (act === "devis-imprimer") { imprimerDevis(c); return true; }
   if (act === "devis-accepte") { devisAccepte(c); sauver(); toast(`${c.ref} acceptée : commande confirmée, à planifier`); filtreCmd = "actives"; rafraichir(); return true; }
   if (act === "devis-perdu") { await devisMarquerPerdu(c); return true; }
+  if (act === "devis-relancer") { await fenetreEnvoiDevis(c, { relance: true }); return true; }
   if (act === "devis-rouvrir") { delete c.perdu; sauver(); toast(`${c.ref} rouverte`); rafraichir(); return true; }
   return false;
 }
@@ -97,7 +127,12 @@ enregistrerCarteReglages({
     <form id="f-devis"><div class="form-grid">
       <label class="f">Marge nette visée (%)<input type="number" name="margeVisee" min="0" max="60" step="1" value="${num(S.params.margeVisee, 15)}"></label>
       <label class="f">Fret du détroit par traversée (€, si vos traversées ne le donnent pas)<input type="number" name="fretDetroitEur" min="0" step="10" value="${num(S.params.fretDetroitEur) || ""}"></label>
+      <label class="f">Relancer un devis sans réponse après (jours ; 0 : jamais)<input type="number" name="relanceDevisJours" min="0" max="30" step="1" value="${joursRelanceDevis()}"></label>
+      <label class="check full"><input type="checkbox" name="relanceDevisAuto" ${S.params.relanceDevisAuto ? "checked" : ""}><span>Envoyer cette relance par e-mail au client (relais avec serveur d'e-mail), dans sa langue, avec le lien du devis — jamais s'il a déjà répondu</span></label>
     </div><div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn">Enregistrer</button></div></form>
-    <p class="hint">Le prix conseillé part de vos voyages passés sur le même trajet ; sans historique, d'une estimation (kilomètres, gasoil, traversées, per diem, charges fixes) qui liste ce qui lui manque.</p></div>`,
-  soumettre(fid, v) { if (fid !== "f-devis") return false; S.params.margeVisee = num(v.margeVisee, 15); S.params.fretDetroitEur = num(v.fretDetroitEur, 0); sauver(); toast("Réglages des devis enregistrés"); rafraichir(); return true; },
+    <p class="hint">Le prix conseillé part de vos voyages passés sur le même trajet ; sans historique, d'une estimation (kilomètres, gasoil, traversées, per diem, charges fixes) qui liste ce qui lui manque. Avec le relais, le devis part avec un lien : le client l'accepte ou le refuse en ligne. Sans envoi automatique, la relance arrive dans le fil de l'équipe et « Relancer » apparaît sur le devis.</p></div>`,
+  soumettre(fid, v) { if (fid !== "f-devis") return false; S.params.margeVisee = num(v.margeVisee, 15); S.params.fretDetroitEur = num(v.fretDetroitEur, 0); S.params.relanceDevisJours = Math.max(0, Math.min(30, Math.round(num(v.relanceDevisJours, 2)))); S.params.relanceDevisAuto = !!v.relanceDevisAuto; sauver(); toast("Réglages des devis enregistrés"); rafraichir(); return true; },
 });
+
+// Relances des devis dans le plan des notifications (fil de l'équipe ; e-mail au client exécuté par le relais, application fermée).
+if (typeof planNotifications === "function") { const planAvantDevis = planNotifications; planNotifications = function (o = {}) { return [...planAvantDevis(o), ...planRelancesDevis({ ...o, urlLien: typeof urlLien === "function" ? urlLien : () => "" })].sort((a, b) => a.quand - b.quand); }; }

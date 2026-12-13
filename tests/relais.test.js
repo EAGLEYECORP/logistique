@@ -995,6 +995,54 @@ test("lien transitaire : étapes marquées par le transitaire (référence, note
   } finally { if (s.serveur.listening) await s.arreter(); }
 });
 
+test("lien de devis : page publique, vu par le client, accord avec son nom, une seule réponse, refus avec raison, validité passée, équipe prévenue aussitôt, relance sans objet une fois répondu", async () => {
+  const appels = [], mails = [], http_ = async (url, o) => { appels.push({ url, corps: String(o.body || ""), entetes: o.headers || {} }); return { ok: true, status: 200 }; };
+  const s = await demarrer(null, { http_, canaux: { ntfy: { url: "https://ntfy.test/equipe-atlas" } }, courriel_: async (cfg, m) => { mails.push(m); return { ok: true }; }, smtp: { hote: "smtp.exemple.org", de: "relais@atlas.example" } });
+  const pub = (chemin, opts = {}) => fetch(s.base + chemin, opts), j = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10), T = Date.now();
+  const corps = (o = {}) => ({ type: "devis", titre: "CMD-2026-0095 · Roussillon Emballages", entreprise: "Atlas Fret", langue: "es", jours: 30, contact: { tel: "+212 528 00 00 00", email: "contact@atlas.example" },
+    devis: { ref: "CMD-2026-0095", client: "Roussillon Emballages", origine: "Perpignan", destination: "Agadir", chargement: j(6), prix: 1850, devise: "EUR", validite: j(5), inclus: "Transporte, travesía y peajes incluidos", conditions: ["Espera: 2 h gratis por muelle", "Transporte sujeto al convenio CMR"], ...o } });
+  const repondre = (chemin, b) => pub(`${chemin}/reponse`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) });
+  try {
+    assert.strictEqual((await s.appel("/api/liens", { methode: "POST", jeton: "lit", corps: corps({ prix: 0 }) })).code, 400, "pas de devis sans prix");
+    const c = await s.appel("/api/liens", { methode: "POST", jeton: "lit", corps: corps() }); assert.strictEqual(c.code, 201); assert.ok(/^\/devis\/[A-Za-z0-9_-]{32}$/.test(c.json.chemin));
+    const html = await (await pub(c.json.chemin)).text(); assert.ok(html.includes('lang="es"') && html.includes("Aceptar el presupuesto") && html.includes("Imprimir o guardar en PDF"));
+    assert.ok((await (await pub(c.json.chemin + "?lang=ar")).text()).includes('dir="rtl"'));
+    assert.strictEqual((await s.appel(`/api/liens/${c.json.id}`, { jeton: "lit" })).json.vues, 0);
+    const d = await (await pub(c.json.chemin + "/donnees")).json();
+    assert.deepStrictEqual([d.devis.ref, d.devis.prix, d.devis.devise, d.devis.validite, d.devis.conditions.length, d.reponse, d.perime, d.contact.email], ["CMD-2026-0095", 1850, "EUR", j(5), 2, null, false, "contact@atlas.example"]);
+    assert.ok(!("vues" in d) && !("vu" in d), "le client ne voit pas le suivi de ses visites");
+    let a = (await s.appel(`/api/liens/${c.json.id}`, { jeton: "lit" })).json; assert.strictEqual(a.vues, 1); assert.ok(a.vu, "l'application sait que le client a ouvert le devis");
+    assert.strictEqual((await repondre(c.json.chemin, { decision: "accepte", nom: "" })).status, 400, "accord sans nom refusé");
+    assert.strictEqual((await repondre(c.json.chemin, { decision: "peut-etre" })).status, 400);
+    const r = await repondre(c.json.chemin, { decision: "accepte", nom: "Marie Roca", refClient: "PO-881", mot: "OK pour le chargement" }); assert.strictEqual(r.status, 200);
+    const ntfy = appels.filter((x) => x.url === "https://ntfy.test/equipe-atlas");
+    assert.strictEqual(ntfy.length, 1, "l'équipe est prévenue aussitôt, application fermée");
+    assert.ok(ntfy[0].corps.startsWith(`Devis CMD-2026-0095 accepté par Roussillon Emballages (Marie Roca) : 1 850 € HT, Perpignan → Agadir, chargement le ${j(6).split("-").reverse().join("/")}, sa référence PO-881. Commande à planifier.`), ntfy[0].corps);
+    assert.strictEqual(ntfy[0].entetes.Tags, "white_check_mark", "une bonne nouvelle, pas une alerte");
+    const h = await s.appel(`/api/alertes/historique?debut=${T - 1000}`, { jeton: "lit" }); assert.ok(h.json.alertes.some((x) => /Devis CMD-2026-0095 accepté/.test(x.texte) && x.niveau === "info"), "gardé dans l'historique : l'application l'ajoute au fil");
+    const deux = await repondre(c.json.chemin, { decision: "refuse", motif: "prix" }); assert.strictEqual(deux.status, 409, "une seule réponse"); assert.strictEqual((await deux.json()).reponse.decision, "accepte");
+    a = (await s.appel(`/api/liens/${c.json.id}`, { jeton: "lit" })).json; assert.deepStrictEqual([a.reponse.decision, a.reponse.nom, a.reponse.refClient, a.reponse.mot], ["accepte", "Marie Roca", "PO-881", "OK pour le chargement"]);
+    assert.strictEqual((await (await pub(c.json.chemin + "/donnees")).json()).reponse.nom, "Marie Roca", "la page montre la réponse donnée");
+    assert.strictEqual((await s.appel(`/api/liens/${c.json.id}`, { methode: "PUT", jeton: "lit", corps: { devis: { ref: "CMD-2026-0095", prix: 1500 } } })).code, 409, "un devis répondu ne change plus de prix");
+    // validité passée : plus d'accord possible, un refus reste possible
+    const p = await s.appel("/api/liens", { methode: "POST", jeton: "lit", corps: corps({ ref: "CMD-2026-0096", validite: j(-1) }) });
+    assert.strictEqual((await (await pub(p.json.chemin + "/donnees")).json()).perime, true);
+    assert.strictEqual((await repondre(p.json.chemin, { decision: "accepte", nom: "Marie Roca" })).status, 410);
+    assert.strictEqual((await repondre(p.json.chemin, { decision: "refuse", motif: "delai", mot: "Trop tard pour nous" })).status, 200);
+    assert.ok(appels.some((x) => x.corps === "Devis CMD-2026-0096 refusé par Roussillon Emballages (date ou délai) : « Trop tard pour nous »."), appels.map((x) => x.corps).join(" | "));
+    // relance programmée : envoyée si le devis attend, sans objet sinon
+    const q = await s.appel("/api/liens", { methode: "POST", jeton: "lit", corps: corps({ ref: "CMD-2026-0097" }) });
+    const relance = (id, lien) => ({ id, quand: T + 3600000, canal: "email", destination: "log@roussillon.example", sujet: "Presupuesto", texte: "¿Ha podido ver nuestro presupuesto?", devis: { lien } });
+    await s.appel("/api/notifications/plan", { methode: "PUT", jeton: "lit", corps: { messages: [relance("devis:a:relance", c.json.id), relance("devis:b:relance", q.json.id), relance("devis:c:relance", p.json.id)] } });
+    const f = await s.tick(T + 3600000 + 1000);
+    assert.deepStrictEqual(f.map((x) => [x.id, x.statut]), [["devis:a:relance", "inutile"], ["devis:b:relance", "envoye"], ["devis:c:relance", "inutile"]]);
+    assert.strictEqual(mails.length, 1, "seul le devis sans réponse est relancé");
+    assert.strictEqual((await pub("/devis/court")).status, 404);
+    await s.appel(`/api/liens/${q.json.id}`, { methode: "DELETE", jeton: "lit" }); assert.strictEqual((await pub(q.json.chemin)).status, 404);
+    assert.ok((await (await pub(q.json.chemin)).text()).includes("Lien introuvable"), "lien révoqué : page du devis, sans contenu");
+  } finally { await s.arreter(); }
+});
+
 /* ---------- itinéraire poids lourd ---------- */
 test("itinéraire poids lourd : appel openrouteservice (profil camion, ferries évités, gabarit), km par pays et à péage, cache, quota, erreurs ; route du relais", async () => {
   const { creerItineraire, lireReponse } = require("../serveur/itineraire.js");
@@ -1117,7 +1165,7 @@ test("pièces jointes : gardées sur le relais (chiffrées), servies avec le jet
     assert.strictEqual(s.pieces.purger(null, 30), 0, "gardée depuis moins de 30 jours");
     assert.strictEqual(s.pieces.purger(new Set(["autre"])), 1, "la demande est sortie de la boîte : sa pièce est effacée");
     assert.deepStrictEqual(s.pieces.resume(), { nombre: 0, octets: 0 }); assert.strictEqual(fs.readdirSync(path.join(dossier, "pieces")).length, 0);
-    assert.strictEqual((await s.appel("/api/etat", { jeton: "lit" })).json.version, "2.3.1");
+    assert.strictEqual((await s.appel("/api/etat", { jeton: "lit" })).json.version, "2.4.0");
   } finally { await s.arreter(); await f.fermer(); }
 });
 

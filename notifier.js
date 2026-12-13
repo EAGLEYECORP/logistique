@@ -73,7 +73,7 @@ async function envoyerPlan() {
   const caps = await canauxRelais(); if (!caps.length) return;
   const jusqua = Date.now() + 8 * 86400000, url = typeof urlLien === "function" ? urlLien : () => "";
   const p = [...planNotifications({ jusqua }), ...planRelancesDocuments({ jusqua, urlLien: url }), ...planResumesClients()].filter((m) => caps.includes(m.canal));
-  const corps = { messages: p.map(({ id, quand, canal, destination, repli, sujet, texte, cle, voyageId, docs }) => ({ id, quand, canal, destination, repli, sujet, texte, cle, voyageId, ...(docs ? { docs } : {}) })) }, empreinte = JSON.stringify(corps);
+  const corps = { messages: p.map(({ id, quand, canal, destination, repli, sujet, texte, cle, voyageId, docs, devis }) => ({ id, quand, canal, destination, repli, sujet, texte, cle, voyageId, ...(docs ? { docs } : {}), ...(devis ? { devis } : {}) })) }, empreinte = JSON.stringify(corps);
   if (empreinte === planDernier) return;
   try { await partageAppel("PUT", "/api/notifications/plan", corps); planDernier = empreinte; } catch (e) { console.warn("Plan de notifications :", e.message); }
 }
@@ -248,6 +248,8 @@ async function recupererAlertesManquees() {
   for (const a of r.alertes || []) { if (ajouterFil(`${a.niveau === "danger" ? "Urgent · " : ""}${a.texte}`, { id: `alerte:${a.cle}:${a.t}` })) n++; dernier = Math.max(dernier, a.t); }
   try { localStorage.setItem(CLE_ALERTES_VUES, String(dernier || Date.now())); } catch { /* ignoré */ }
   if (n) { sauverSansNotif(); if (depuis) toast(`${n} alerte(s) reçue(s) pendant votre absence`, "warn"); if (typeof rafraichir === "function") rafraichir(); }
+  // un client a répondu à un devis en ligne : la commande est confirmée (ou marquée perdue) tout de suite, sans attendre le prochain relevé des liens
+  if ((r.alertes || []).some((a) => String(a.cle || "").startsWith("devis:")) && typeof majLiens === "function") majLiens().catch(() => {});
   return n;
 }
 setTimeout(() => { recupererAlertesManquees().catch(() => {}); }, 2500);

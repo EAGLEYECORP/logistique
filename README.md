@@ -171,7 +171,7 @@ Automatique et sans action de votre part.
 | `rapprochement.js`, `rapprochement_ui.js` | Rapprochement bancaire : relevé CSV, Excel (.xlsx) ou page web, en-tête et colonnes reconnus, nombres et dates des banques ; crédits rapprochés des factures à encaisser (numéro cité, client du libellé, paiement groupé, frais, change), validation, date de paiement de l'opération, solde de trésorerie, sans doublon au réimport |
 | `encaissements.js`, `encaissements_ui.js` | Encaissements et avoirs : acompte et paiement partiel (reste dû relancé, en trésorerie et en encours), facture soldée avec un écart abandonné (frais bancaires, change), retrait d'un encaissement ; avoir total (annule la facture, voyages à refacturer) ou partiel (retiré du chiffre d'affaires et de la marge), numéroté AV-AAAA-0001, PDF, impression, envoi ; numérotation continue : une facture envoyée, réglée ou créditée ne se supprime plus |
 | `tickets_ui.js` (logique dans `capture.js`) | Ticket photographié par le chauffeur, rangé seul sur son voyage avec la photo (ou en attente) ; pleins du voyage avec leurs tickets dans la fiche |
-| `liens.js`, `liens_ui.js`, `serveur/liens.js`, `serveur/page-lien.js` | Liens sans compte servis par le relais : dépôt des documents par le client (photo ou PDF, rangés dans les photos du voyage, documents marqués reçus) et étapes de douane notées par le transitaire, appliquées au voyage (testé) |
+| `liens.js`, `liens_ui.js`, `serveur/liens.js`, `serveur/page-lien.js`, `serveur/page-devis.js` | Liens sans compte servis par le relais : dépôt des documents par le client (photo ou PDF, rangés dans les photos du voyage, documents marqués reçus), étapes de douane notées par le transitaire, appliquées au voyage, et devis en ligne accepté (avec son nom) ou refusé (avec la raison) par le client, qui confirme la commande ou la marque perdue (testé) |
 | `boite.js`, `boite_ui.js`, `serveur/imap.js`, `serveur/mime.js` | Boîte des demandes : e-mails relevés par le relais (IMAP en lecture seule, lecture MIME sans dépendance) et messages partagés depuis WhatsApp, lus, triés en commande, devis ou ignorés (testé) |
 | `fiche.js`, `fiche_ui.js` | Fiche du voyage : frise, prochaine action, points d'attention (logique pure, testée) ; en-tête, quatre onglets (Suivi, Documents, Argent, Équipe) et registre des blocs (`enregistrerBlocVoyage`, dans `voyages.js`) |
 | `ports_gps.js`, `ports_gps_ui.js` | Étapes de port posées par le GPS : passages dans les zones, et emplacements des contrôles appris de vos propres arrêts (testé) |
@@ -181,7 +181,7 @@ Automatique et sans action de votre part.
 | `quais_gps.js` | Arrivée et départ des quais par le GPS : site du client appris d'une arrivée notée sur place, passage dans un rayon de 300 m, rien d'écrasé (testé) |
 | `quais.js`, `quais_ui.js` | Attente aux quais de chargement et de livraison : arrivée notée par le chauffeur, franchise et tarif du client, lignes de facture par demi-heure entamée (testé) |
 | `fret_retour.js`, `fret_retour_ui.js` | Recherche du fret de retour : voyages sans retour, prix plancher, chargeurs proches classés (distance, historique, dernier contact), message de disponibilité dans leur langue, alerte à J-3 (testé) |
-| `devis.js`, `devis_ui.js` | Prix conseillé (coût de l'aller-retour d'après vos voyages passés ou estimé, chance de retour, marge visée), historique des prix, devis imprimable et envoyé, accepté ou perdu, taux de devis gagnés (testé) |
+| `devis.js`, `devis_ui.js` | Prix conseillé (coût de l'aller-retour d'après vos voyages passés ou estimé, chance de retour, marge visée), historique des prix, devis imprimable et envoyé avec son lien en ligne (relais 2.4.0), « vu le … », accepté ou perdu (à la main ou en ligne par le client), relance des devis sans réponse (fil de l'équipe, e-mail au client en option), taux de devis gagnés (testé) |
 | `plein.js`, `plein_ui.js` | Consigne de plein par pays : trajet découpé (Maroc, Espagne, France), arrêts au prix du jour, économie, écart d'après la carte carburant (testé) |
 | `relances.js`, `envoi_facture_ui.js` | Facture envoyée avec CMR signé et preuve de livraison (relais, partage du téléphone ou messagerie), relances programmées dans la langue du client (testé) |
 | `relais_ui.js`, `serveur/installer.sh`, `serveur/demarrer-windows.cmd`, `serveur/Dockerfile` | Brancher et tester le relais depuis les Réglages, préparer une installation ; installation Linux en une commande, lancement Windows, image Docker complète ; guide `docs/12-heberger-le-relais.md` |
@@ -214,14 +214,14 @@ Automatique et sans action de votre part.
 | `vendor/leaflet/` | Bibliothèque de carte Leaflet 1.9.4 (BSD-2-Clause), embarquée |
 | `sw.js`, `manifest.webmanifest`, `icon*.png/svg` | Application installable, hors ligne, rappels en arrière-plan |
 | `serveur/empreintes.js` | Empreinte de chaque fichier préchargé, posée à la publication : une mise à jour ne télécharge que les fichiers qui ont changé |
-| `tests/noyau.test.js`, `tests/relais.test.js` | 290 tests (247 application, 43 relais) |
-| `tests/e2e/` | Essais de bout en bout : 19 parcours dans un vrai navigateur (téléphone et bureau), avec le vrai relais et de faux services d'e-mail (IMAP, SMTP) et d'itinéraire (openrouteservice) — `tests/faux-services.js` ; ils passent avant chaque publication |
+| `tests/noyau.test.js`, `tests/relais.test.js` | 292 tests (248 application, 44 relais) |
+| `tests/e2e/` | Essais de bout en bout : 20 parcours dans un vrai navigateur (téléphone et bureau), avec le vrai relais et de faux services d'e-mail (IMAP, SMTP) et d'itinéraire (openrouteservice) — `tests/faux-services.js` ; ils passent avant chaque publication |
 | `tests/captures.js`, `tests/donnees-captures.js` | Captures de référence de chaque page (téléphone, bureau, clair, sombre) comparées à chaque livraison — outil de développement, demande Playwright |
 | `DESIGN.md`, `docs/14-revue-interface.md` | Système de conception (couleurs, typographie, composants, règles) et dernière revue de l'interface |
 
 ```bash
 npm test      # logique métier, coûts, trésorerie, notifications, droits, relais (comptes, chiffrement, temps réel) — moins de 20 s
-npm run e2e   # 19 parcours de bout en bout (≈ 2 min) — demande Playwright : npm i --no-save playwright && npx playwright install chromium
+npm run e2e   # 20 parcours de bout en bout (≈ 2 min) — demande Playwright : npm i --no-save playwright && npx playwright install chromium
               #   --parcours boite,liens (quelques parcours) · --visible · --lent 300 · --liste · --url <adresse publiée> (sans les parcours du relais)
 node tests/captures.js --url http://localhost:8080/   # captures de chaque page comparées aux références (--accepter, --contre <adresse publiée>)
 ```

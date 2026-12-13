@@ -2269,6 +2269,50 @@ test("devis : historique de prix du client et du corridor ; envoyé, expiré, ac
   const r = N.tauxDevis("2026-11-01", "2026-11-16"); assert.deepStrictEqual([r.envoyes, r.gagnes, r.perdus, r.taux, r.motifs.prix], [2, 1, 1, 50, 1]);
 });
 
+test("devis en ligne : lien dans la langue du client, texte avec le lien, relance programmée (fil, e-mail au client avec le lien, jamais après la validité), réponse appliquée (accord, refus, commande déjà confirmée, devis perdu puis accepté)", () => {
+  etatDevis(); N.S.entreprise = { nom: "Atlas Fret", tel: "+212 528 22 33 44", email: "contact@atlas.ma" }; N.S.params.relanceDevisJours = 2; N.S.params.relanceDevisAuto = false; N.S.clients[0].email = "achats@souss.example";
+  const c = cmdDevis({ poids: 18000 }); N.S.commandes.push(c); N.noterDevis(c, { prix: 3250, validiteJours: 7, date: "2026-11-16" });
+  const b = N.corpsLienDevis(c);
+  assert.deepStrictEqual([b.type, b.langue, b.titre, b.entreprise, b.contact.tel, b.contact.email], ["devis", "en", "CMD-9 · Souss", "Atlas Fret", "+212 528 22 33 44", "contact@atlas.ma"]);
+  assert.deepStrictEqual([b.devis.ref, b.devis.client, b.devis.prix, b.devis.devise, b.devis.emis, b.devis.validite, b.devis.chargement, b.devis.paiement, b.devis.inclus], ["CMD-9", "Souss", 3250, "EUR", "2026-11-16", "2026-11-23", "2026-11-19", "45 days", "Transport, ferry crossing and tolls included"]);
+  assert.strictEqual(sp(b.devis.details), "26 pal. · 18 000 kg · 2 / 6 °C");
+  assert.strictEqual(b.devis.conditions.length, 4); assert.ok(/^Waiting time: 2 h free per dock \(loading, delivery\), then 35 € per hour excl\. VAT/.test(b.devis.conditions[0]), b.devis.conditions[0]); assert.strictEqual(b.devis.conditions[2], "Carriage subject to the CMR convention.");
+  assert.ok(b.jours >= 7 && b.jours <= 120);
+  assert.ok(/valid until 23\/11\/2026\.\nTo accept the quotation or reply in one click: https:\/\/relais\.example\/devis\/abc\n\nBest regards/.test(N.texteDevis(c, "https://relais.example/devis/abc").texte));
+  assert.ok(!/one click/.test(N.texteDevis(c).texte), "sans relais : le devis part sans lien");
+  const id = "L".repeat(32); c.lienDevis = { id, chemin: `/devis/${id}`, expire: Date.parse("2026-12-23T00:00:00Z") / 1000, date: "2026-11-16", prix: 3250, validite: "2026-11-23" };
+  assert.ok(N.lienDevisAJour(c));
+  const plan = () => N.planRelancesDevis({ depuis: Date.parse("2026-11-16T00:00:00Z"), jusqua: Date.parse("2026-11-30T00:00:00Z"), urlLien: (l) => `https://relais.example${l.chemin}` });
+  let p = plan(); assert.deepStrictEqual([...p.map((m) => [m.canal, m.audience, new Date(m.quand).toISOString()])], [["in_app", "commercial", "2026-11-18T09:30:00.000Z"]], "2 jours après l'envoi, 9 h 30 heure du Maroc, dans le fil du commercial");
+  assert.strictEqual(sp(p[0].texte), "Devis CMD-9 sans réponse depuis 2 j — Souss, 3 250 € HT, valable jusqu'au 23/11/2026 : relancer le client.");
+  N.S.params.relanceDevisAuto = true; p = plan();
+  const mail = p.find((m) => m.canal === "email"); assert.deepStrictEqual([mail.destination, mail.langue, mail.devis.lien, mail.sujet], ["achats@souss.example", "en", id, "Quotation CMD-9 — Agadir → Perpignan"]);
+  assert.strictEqual(sp(mail.texte), `Hello Karim,\n\nhave you had a chance to look at our quotation CMD-9 for your shipment Agadir → Perpignan (3 250 € HT, valid until 23/11/2026)?\nYou can accept it or reply in one click: https://relais.example/devis/${id}\n\nBest regards,\nAtlas Fret`);
+  assert.ok(/relance envoyée par e-mail au client\.$/.test(p.find((m) => m.canal === "in_app").texte));
+  assert.ok(mail.id.includes(":2026-11-16:"), "un nouveau devis (autre date) a sa propre relance, même si l'ancienne est partie");
+  c.devis.prix = 3100; assert.ok(!N.lienDevisAJour(c), "nouveau prix : le lien n'est plus à jour"); assert.ok(!("devis" in plan().find((m) => m.canal === "email")), "ni l'ancien lien dans la relance"); c.devis.prix = 3250;
+  N.S.params.relanceDevisJours = 9; assert.strictEqual(plan().length, 0, "après la validité : pas de relance");
+  N.S.params.relanceDevisJours = 0; assert.strictEqual(plan().length, 0, "0 : jamais"); N.S.params.relanceDevisJours = 2;
+  // accord en ligne
+  const x = N.appliquerReponseDevis(c, { decision: "accepte", nom: "Karim Alaoui", date: "2026-11-17T10:12:00.000Z", refClient: "PO-55", mot: "" });
+  assert.deepStrictEqual([x.decision, c.statut, c.refClient, c.devis.accepte, N.etatDevis(c)], ["accepte", "confirme", "PO-55", "2026-11-17", "gagne"]);
+  assert.strictEqual(x.texte, "Souss a accepté le devis CMD-9 en ligne (Karim Alaoui) : commande confirmée, à planifier.");
+  assert.strictEqual(N.appliquerReponseDevis(c, { decision: "accepte", nom: "Karim Alaoui", date: "2026-11-17T10:12:00.000Z" }), null, "déjà appliquée : rien de plus");
+  assert.strictEqual(plan().length, 0, "répondu : plus de relance");
+  // refus en ligne
+  const d = cmdDevis({ id: "o11", ref: "CMD-11" }); N.S.commandes.push(d); N.noterDevis(d, { prix: 3400, date: "2026-11-16" });
+  const y = N.appliquerReponseDevis(d, { decision: "refuse", motif: "delai", mot: "Date trop tardive", date: "2026-11-18T08:00:00.000Z" });
+  assert.deepStrictEqual([N.etatDevis(d), d.perdu.motif, d.perdu.note, d.perdu.enLigne, d.perdu.date], ["perdu", "delai", "Réponse en ligne : Date trop tardive", true, "2026-11-18"]);
+  assert.strictEqual(y.texte, "Souss a refusé le devis CMD-11 en ligne (délai ou date) : « Date trop tardive ».");
+  // refus d'une commande confirmée entre-temps : rien n'est défait, c'est signalé
+  const e = cmdDevis({ id: "o12", ref: "CMD-12" }); N.S.commandes.push(e); N.noterDevis(e, { prix: 3400, date: "2026-11-16" }); N.devisAccepte(e);
+  const z = N.appliquerReponseDevis(e, { decision: "refuse", motif: "prix", date: "2026-11-18T08:00:00.000Z" });
+  assert.ok(!e.perdu && e.statut === "confirme"); assert.ok(/déjà confirmée : à vérifier avec le client/.test(z.texte)); assert.strictEqual(z.niveau, "warn");
+  // marqué perdu, puis accepté en ligne : l'accord du client l'emporte, c'est dit
+  const g = cmdDevis({ id: "o13", ref: "CMD-13" }); N.S.commandes.push(g); N.noterDevis(g, { prix: 3400, date: "2026-11-16" }); N.devisPerdu(g, { motif: "prix" });
+  const w = N.appliquerReponseDevis(g, { decision: "accepte", nom: "K. A.", date: "2026-11-19T08:00:00.000Z" }); assert.ok(!g.perdu && g.statut === "confirme"); assert.ok(/\(elle était marquée perdue\)/.test(w.texte));
+});
+
 const etatRetour = () => { N.S.params = { ...N.S.params, tauxEUR: 11 }; N.S.factures = []; N.S.trajets = []; N.S.interventions = []; N.S.chargesGenerales = []; N.S.entreprise = { nom: "Atlas Fret" };
   N.S.camions = [{ id: "c1", immat: "111-A-1" }]; N.S.chauffeurs = [{ id: "h1", nom: "Youssef", sejours: [] }];
   N.S.clients = [{ id: "k1", nom: "Souss Agrumes", pays: "Maroc" },
@@ -3197,7 +3241,7 @@ test("mise en service : relais (absent, vérification, injoignable, ancien, comp
   // flotte : balise, chauffeur joignable (ntfy, ou WhatsApp seulement si le relais sait l'envoyer), charges fixes
   N.S.camions = [{ id: "c1", immat: "12-A-1", balise: "tel-1", fixeMensuel: 9000 }, { id: "c2", immat: "12-A-2" }, { id: "c3", immat: "12-A-3", coutsFixes: { assurance_mensuel: 1500 } }];
   N.S.chauffeurs = [{ id: "h1", nom: "Youssef", ntfy: "https://ntfy.sh/youssef-x9k2a" }, { id: "h2", nom: "Karim", tel: "0661234567" }, { id: "h3", nom: "Said" }];
-  const complet = { configure: true, statut: "ok", etat: { version: "2.3.1", notifications: ["equipe", "ntfy", "email"], boite: { active: true, adresse: "contact@atlas.ma" }, itineraire: { actif: true, source: "public" } } };
+  const complet = { configure: true, statut: "ok", etat: { version: "2.4.0", notifications: ["equipe", "ntfy", "email"], boite: { active: true, adresse: "contact@atlas.ma" }, itineraire: { actif: true, source: "public" } } };
   r = M({ relais: complet });
   for (const k of ["relais", "email", "boite", "itineraire", "equipe"]) assert.strictEqual(item(r, k).etat, "ok", k);
   assert.strictEqual(item(r, "balises").etat, "partiel"); assert.match(item(r, "balises").detail, /1 sur 3 · sans balise : 12-A-2, 12-A-3/);
@@ -3257,7 +3301,7 @@ test("mise en service : chaque titre de groupe et de point, et chaque bouton, es
   const src = fs.readFileSync(path.join(racine, "langue.js"), "utf8");
   const c = vm.createContext({}); vm.runInContext(src.slice(src.indexOf("const AR = {"), src.indexOf("const LANGUES")) + ";this.AR = AR;", c);
   const libelles = new Set(["Mise en service", "Vérifier à nouveau", "Plus tard", "Tout voir"]);
-  const cas = [{}, { relais: { configure: true, statut: "ok", etat: { version: "2.3.1", notifications: [] } } }];
+  const cas = [{}, { relais: { configure: true, statut: "ok", etat: { version: "2.4.0", notifications: [] } } }];
   N.S.camions = [{ id: "c1", immat: "A" }]; N.S.chauffeurs = [{ id: "h1", nom: "B" }]; N.S.clients = [{ id: "k1", nom: "C" }]; N.S.voyages = [{ id: "v1", statut: "prevu", traversees: [{ sens: "aller", ligne: "tmed-alg" }] }];
   for (const o of cas) for (const g of N.etatMiseEnService(o).groupes) { libelles.add(g.titre); for (const x of g.items) { libelles.add(x.titre); if (x.action) libelles.add(x.action.lib); } }
   N.S.camions = []; N.S.chauffeurs = []; N.S.clients = []; for (const g of N.etatMiseEnService().groupes) for (const x of g.items) { libelles.add(x.titre); if (x.action) libelles.add(x.action.lib); }

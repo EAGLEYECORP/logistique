@@ -5,6 +5,7 @@
      en photo ou en PDF depuis son téléphone ; les fichiers arrivent dans les photos du voyage et marquent les documents reçus ;
    · fiche du voyage, onglet Suivi : « Lien transitaire » — le transitaire marque les étapes de douane, appliquées au voyage ;
    · « Demander les documents » met le lien de dépôt dans le message, s'il y a un relais ;
+   · devis en ligne (créés par devis_ui.js) : la réponse du client confirme la commande ou la marque perdue ; « vu le … » relevé ;
    · relève toutes les 5 minutes tant que l'application est ouverte.
    Logique pure dans liens.js ; pages et fichiers servis par le relais (serveur/liens.js, serveur/page-lien.js).
    ============================================================ */
@@ -62,7 +63,7 @@ async function partagerLienTransit(v) {
 /** Récupère ce qui est arrivé par les liens : fichiers des clients (rangés dans les photos, documents marqués reçus), étapes du transitaire. */
 async function majLiens({ silencieux = true } = {}) {
   const r = partageRelais(); if (!r || majLiensEnCours) return null;
-  majLiensEnCours = true; derniereMajLiens = Date.now(); const bilan = { fichiers: 0, etapes: 0, messages: [] };
+  majLiensEnCours = true; derniereMajLiens = Date.now(); const bilan = { fichiers: 0, etapes: 0, devis: 0, vus: 0, messages: [], niveaux: [] };
   try {
     for (const c of S.commandes.filter((x) => x.lienDepot?.id && x.lienDepot.expire * 1000 > Date.now() - 86400000)) {
       let l; try { l = await partageAppel("GET", `/api/liens/${c.lienDepot.id}`); } catch (e) { if (/introuvable/i.test(e.message)) { delete c.lienDepot; sauver(); } continue; }
@@ -87,8 +88,15 @@ async function majLiens({ silencieux = true } = {}) {
       const corps = corpsLienTransit(v), empreinte = JSON.stringify(corps.etapes);
       if (empreinte !== v.lienTransit.empreinte) { try { await partageAppel("PUT", `/api/liens/${v.lienTransit.id}`, { etapes: corps.etapes }); v.lienTransit.empreinte = empreinte; } catch { /* plus tard */ } }
     }
+    for (const c of S.commandes.filter((x) => x.lienDevis?.id && !x.devis?.reponse && x.lienDevis.expire * 1000 > Date.now() - 86400000)) {
+      let l; try { l = await partageAppel("GET", `/api/liens/${c.lienDevis.id}`); } catch (e) { if (/introuvable/i.test(e.message)) { delete c.lienDevis; bilan.vus++; } continue; }
+      if (l.vu && (c.lienDevis.vu !== l.vu || c.lienDevis.vues !== l.vues)) { Object.assign(c.lienDevis, { vu: l.vu, vues: l.vues, derniereVue: l.derniereVue || "" }); bilan.vus++; }
+      const aJour = lienDevisAJour(c), x = l.reponse ? appliquerReponseDevis(c, l.reponse) : null; if (!x) continue;
+      if (x.decision === "accepte" && !aJour) x.texte += ` Attention : le client a vu ${fmtPrix(c.lienDevis.prix, c.devis.devise)} sur son lien ; le devis est maintenant à ${fmtPrix(c.devis.prix, c.devis.devise)}.`;
+      bilan.devis++; bilan.messages.push(x.texte); bilan.niveaux.push(x.niveau);
+    }
   } finally { majLiensEnCours = false; }
-  if (bilan.fichiers || bilan.etapes) { sauver(); bilan.messages.forEach((m) => toast(m, "ok")); if (["voyages", "commandes", "passages"].includes(ongletActif) && !document.querySelector("dialog[open]")) rafraichir(); }
+  if (bilan.fichiers || bilan.etapes || bilan.devis || bilan.vus) { sauver(); bilan.messages.forEach((m, i) => toast(m, bilan.niveaux[i - (bilan.messages.length - bilan.niveaux.length)] || "ok")); if (["voyages", "commandes", "passages", "tableau"].includes(ongletActif) && !document.querySelector("dialog[open]")) rafraichir(); }
   else if (!silencieux) toast("Rien de nouveau sur les liens.");
   return bilan;
 }

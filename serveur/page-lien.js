@@ -21,9 +21,7 @@ const T = {
 };
 const echapper = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-function page(type, langue = "fr", erreur = "") {
-  const l = T[langue] ? langue : "fr", t = T[l];
-  const css = `:root{--bg:#f5f5f7;--card:#fff;--tx:#1d1d1f;--mu:#6e6e73;--pr:#0071e3;--ok:#1d8a3a;--da:#d70015;--bd:#e5e5ea;--s2:#f2f2f5}
+const CSS_LIENS = `:root{--bg:#f5f5f7;--card:#fff;--tx:#1d1d1f;--mu:#6e6e73;--pr:#0071e3;--ok:#1d8a3a;--da:#d70015;--bd:#e5e5ea;--s2:#f2f2f5}
 @media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--tx:#f5f5f7;--mu:#98989d;--bd:#38383a;--s2:#2c2c2e;--pr:#0a84ff;--ok:#30d158}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans Arabic",sans-serif}
 main{max-width:620px;margin:0 auto;padding:22px 16px 48px}h1{font-size:1.45rem;margin:4px 0 2px;letter-spacing:-.01em}.mu{color:var(--mu);font-size:.9rem}
@@ -33,6 +31,10 @@ label.btn,button.btn{display:inline-flex;align-items:center;justify-content:cent
 label.btn.pr,button.btn.pr{background:var(--pr);border-color:var(--pr);color:#fff}input[type=file]{display:none}input[type=text]{width:100%;min-height:42px;border:1px solid var(--bd);border-radius:12px;padding:0 12px;font:inherit;background:var(--s2);color:var(--tx)}
 .port{font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mu);margin:22px 0 4px}.etat{font-size:.85rem;margin-top:6px}.champs{display:grid;gap:8px;margin-top:10px}
 .lang{display:flex;gap:10px;justify-content:center;margin-top:20px}.lang a{color:var(--mu);text-decoration:none;font-size:.9rem;padding:4px 8px;border-radius:8px}.lang a.on{background:var(--bd);color:var(--tx)}`;
+
+function page(type, langue = "fr", erreur = "") {
+  const l = T[langue] ? langue : "fr", t = T[l];
+  const css = CSS_LIENS;
   const langues = `<div class="lang">${["fr", "en", "es", "ar"].map((k) => `<a href="?lang=${k}" class="${k === l ? "on" : ""}">${{ fr: "Français", en: "English", es: "Español", ar: "العربية" }[k]}</a>`).join("")}</div>`;
   const tete = `<!doctype html><html lang="${l}" dir="${l === "ar" ? "rtl" : "ltr"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>${echapper(type === "depot" ? t.depot : t.transit)}</title><style>${css}</style></head><body><main>`;
   if (erreur) return `${tete}<h1>${echapper(type === "depot" ? t.depot : t.transit)}</h1><div class="card">${echapper(erreur === "expire" ? t.expire : t.introuvable)}</div>${langues}</main></body></html>`;
@@ -68,4 +70,4 @@ charger();setInterval(function(){if(!document.activeElement||document.activeElem
 <p id="msg"></p><p class="mu">${echapper(type === "depot" ? t.aide : t.aide2)}</p><div id="liste"></div><p class="mu" id="exp"></p>${langues}</main>
 <script>var T=${JSON.stringify(t)},L=${JSON.stringify(l === "ar" ? "ar-MA" : l)};${script}</script></body></html>`;
 }
-module.exports = { page, TEXTES_LIENS: T };
+module.exports = { page, TEXTES_LIENS: T, CSS_LIENS, echapper };

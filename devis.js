@@ -6,7 +6,9 @@
      avec la liste de ce qui manque à l'estimation ;
    · chance de charger un retour près de la livraison et prix moyen de ces retours, d'après votre historique ;
    · prix conseillé = coût complet ÷ (1 − marge visée) − retour attendu ; prix plancher ; prix sans retour ;
-   · historique des prix du client et du corridor ; suivi des devis (envoyé, accepté, perdu et pourquoi) et taux de devis gagnés.
+   · historique des prix du client et du corridor ; suivi des devis (envoyé, accepté, perdu et pourquoi) et taux de devis gagnés ;
+   · devis en ligne : contenu du lien sans compte (dans la langue du client), réponse du client appliquée à la commande,
+     relance du devis resté sans réponse (fil de l'équipe ; e-mail au client si activé, que le relais n'envoie pas si le client a répondu).
    Dépend de noyau.js, gps.js, rentabilite.js, aller_retour.js, fret_retour.js (coordsVille), quais.js (conditions d'attente).
    ============================================================ */
 
@@ -109,15 +111,98 @@ function tauxDevis(depuis = "", aujourdhui = today()) {
   r.prixMoyenGagne = g.length ? Math.round(g.reduce((a, b) => a + b, 0) / g.length) : 0; r.prixMoyenPerdu = p.length ? Math.round(p.reduce((a, b) => a + b, 0) / p.length) : 0;
   return r;
 }
-/** Texte du devis à envoyer (français, anglais, espagnol selon le client). */
-function texteDevis(c) {
+/** Texte du devis à envoyer (français, anglais, espagnol selon le client) ; avec l'adresse du devis en ligne quand il y en a une. */
+function texteDevis(c, url = "") {
   const cl = parId(S.clients, c.clientId) || {}, L = ["en", "es"].includes(cl.langueNotif) ? cl.langueNotif : "fr", d = c.devis || {}, k = typeof conditionsAttente === "function" ? conditionsAttente(c) : null;
   const prix = `${fmt(d.prix ?? c.prix, 0)} ${(d.devise || c.devise) === "EUR" ? "€" : "MAD"} HT`, date = (x) => (x ? x.split("-").reverse().join("/") : "—"), m = [c.palettes && `${c.palettes} pal.`, c.poids && `${fmt(c.poids)} kg`, Number.isFinite(c.tempMin) ? `${c.tempMin}${c.tempMax !== c.tempMin ? "/" + c.tempMax : ""} °C` : ""].filter(Boolean).join(", ");
+  const lien = url ? { fr: `\nPour accepter le devis ou nous répondre en un clic : ${url}`, en: `\nTo accept the quotation or reply in one click: ${url}`, es: `\nPara aceptar el presupuesto o respondernos con un clic: ${url}` }[L] : "";
   const att = k?.tarif ? { fr: ` Attente au-delà de ${k.franchiseH} h par quai : ${k.tarif} ${k.devise === "EUR" ? "€" : "MAD"}/h.`, en: ` Waiting time beyond ${k.franchiseH} h per dock: ${k.tarif} ${k.devise === "EUR" ? "€" : "MAD"}/h.`, es: ` Espera más allá de ${k.franchiseH} h por muelle: ${k.tarif} ${k.devise === "EUR" ? "€" : "MAD"}/h.` }[L] : "";
   const T = {
-    fr: `Bonjour${cl.contact ? " " + cl.contact : ""},\n\nPour votre transport ${c.origine} → ${c.destination}${m ? ` (${m})` : ""}, chargement le ${date(c.dateChargement)} : ${prix}, traversée et péages inclus.${att}\nPrix valable jusqu'au ${date(d.validite)}.\n\nCordialement,\n${S.entreprise?.nom || ""}`,
-    en: `Hello${cl.contact ? " " + cl.contact : ""},\n\nFor your shipment ${c.origine} → ${c.destination}${m ? ` (${m})` : ""}, loading on ${date(c.dateChargement)}: ${prix}, ferry and tolls included.${att}\nPrice valid until ${date(d.validite)}.\n\nBest regards,\n${S.entreprise?.nom || ""}`,
-    es: `Buenos días${cl.contact ? " " + cl.contact : ""},\n\nPara su transporte ${c.origine} → ${c.destination}${m ? ` (${m})` : ""}, carga el ${date(c.dateChargement)}: ${prix}, travesía y peajes incluidos.${att}\nPrecio válido hasta el ${date(d.validite)}.\n\nSaludos cordiales,\n${S.entreprise?.nom || ""}`,
+    fr: `Bonjour${cl.contact ? " " + cl.contact : ""},\n\nPour votre transport ${c.origine} → ${c.destination}${m ? ` (${m})` : ""}, chargement le ${date(c.dateChargement)} : ${prix}, traversée et péages inclus.${att}\nPrix valable jusqu'au ${date(d.validite)}.${lien}\n\nCordialement,\n${S.entreprise?.nom || ""}`,
+    en: `Hello${cl.contact ? " " + cl.contact : ""},\n\nFor your shipment ${c.origine} → ${c.destination}${m ? ` (${m})` : ""}, loading on ${date(c.dateChargement)}: ${prix}, ferry and tolls included.${att}\nPrice valid until ${date(d.validite)}.${lien}\n\nBest regards,\n${S.entreprise?.nom || ""}`,
+    es: `Buenos días${cl.contact ? " " + cl.contact : ""},\n\nPara su transporte ${c.origine} → ${c.destination}${m ? ` (${m})` : ""}, carga el ${date(c.dateChargement)}: ${prix}, travesía y peajes incluidos.${att}\nPrecio válido hasta el ${date(d.validite)}.${lien}\n\nSaludos cordiales,\n${S.entreprise?.nom || ""}`,
   };
   return { langue: L, texte: T[L].trim(), sujet: { fr: "Devis", en: "Quotation", es: "Presupuesto" }[L] + ` ${c.ref} — ${c.origine} → ${c.destination}` };
+}
+
+/* ---------- devis en ligne : lien sans compte servi par le relais (serveur/liens.js, serveur/page-devis.js) ---------- */
+const langueDevis = (c) => { const L = parId(S.clients, c?.clientId)?.langueNotif; return ["en", "es"].includes(L) ? L : "fr"; };
+/** Conditions du devis dans la langue du client (les mêmes que sur le devis imprimé). */
+function conditionsDevis(c, L = langueDevis(c)) {
+  const k = typeof conditionsAttente === "function" ? conditionsAttente(c) : null, dev = k?.devise === "EUR" ? "€" : "MAD", r = [];
+  if (k) r.push({ fr: `Attente : ${k.franchiseH} h gratuites par quai (chargement, livraison)${k.tarif ? `, puis ${k.tarif} ${dev} HT de l'heure, par demi-heure entamée` : ""}.`,
+    en: `Waiting time: ${k.franchiseH} h free per dock (loading, delivery)${k.tarif ? `, then ${k.tarif} ${dev} per hour excl. VAT, per half hour started` : ""}.`,
+    es: `Espera: ${k.franchiseH} h gratis por muelle (carga, entrega)${k.tarif ? `, después ${k.tarif} ${dev} por hora sin IVA, por media hora iniciada` : ""}.` }[L]);
+  r.push({ fr: "Documents d'export, d'origine et sanitaires fournis par l'expéditeur avant le chargement.", en: "Export, origin and sanitary documents provided by the shipper before loading.", es: "Documentos de exportación, de origen y sanitarios aportados por el expedidor antes de la carga." }[L]);
+  r.push({ fr: "Transport soumis à la convention CMR.", en: "Carriage subject to the CMR convention.", es: "Transporte sujeto al convenio CMR." }[L]);
+  r.push({ fr: "Prix valable sous réserve de disponibilité d'un camion à la date de chargement.", en: "Price subject to truck availability on the loading date.", es: "Precio sujeto a la disponibilidad de un camión en la fecha de carga." }[L]);
+  return r;
+}
+/** Ce que l'application envoie au relais pour le devis en ligne d'une commande (jours : durée du lien, au-delà de la validité pour que le client revoie sa réponse). */
+function corpsLienDevis(c) {
+  const cl = parId(S.clients, c.clientId) || {}, E = S.entreprise || {}, d = c.devis || {}, L = langueDevis(c), delai = cl.delai ?? S.params?.delaiPaiement ?? 30;
+  const jours = Math.max(7, Math.min(120, (d.validite ? Math.round((Date.parse(d.validite + "T00:00:00Z") - Date.parse(today() + "T00:00:00Z")) / 86400000) : 7) + 30));
+  const details = [c.palettes && `${c.palettes} pal.`, c.poids && `${fmt(c.poids)} kg`, Number.isFinite(c.tempMin) ? `${c.tempMin}${c.tempMax !== c.tempMin && Number.isFinite(c.tempMax) ? " / " + c.tempMax : ""} °C` : ""].filter(Boolean).join(" · ");
+  return { type: "devis", titre: `${c.ref} · ${cl.nom || ""}`.replace(/ · $/, ""), entreprise: E.nom || "", langue: L, jours, contact: { tel: E.tel || "", email: E.email || "" },
+    devis: { ref: c.ref, client: cl.nom || "", contact: cl.contact || "", refClient: c.refClient || "", origine: c.origine || "", paysOrigine: c.paysOrigine || "", destination: c.destination || "", paysDest: c.paysDest || "",
+      chargement: c.dateChargement || "", livraison: c.dateLivraison || "", marchandise: c.marchandise || "", details, prix: num(d.prix ?? c.prix), devise: d.devise || c.devise || "EUR", emis: d.date || "", validite: d.validite || "",
+      inclus: { fr: "Transport, traversée et péages inclus", en: "Transport, ferry crossing and tolls included", es: "Transporte, travesía y peajes incluidos" }[L],
+      paiement: { fr: `À ${delai} jours`, en: `${delai} days`, es: `A ${delai} días` }[L], conditions: conditionsDevis(c, L) } };
+}
+/** Le lien en ligne correspond-il encore au devis (même date, même prix) ? Sinon, un nouveau lien pour le nouveau prix. */
+const lienDevisAJour = (c) => !!c.lienDevis?.id && !!c.devis && c.lienDevis.date === c.devis.date && num(c.lienDevis.prix) === num(c.devis.prix) && c.lienDevis.validite === c.devis.validite;
+const MOTIF_REFUS_EN_PERTE = { prix: "prix", delai: "delai", autre: "autre" };
+/**
+ * Réponse du client lue sur le relais → appliquée à la commande. Renvoie { decision, texte, niveau } ou null si elle l'était déjà.
+ * Accepté : la commande est confirmée (même si elle avait été marquée perdue), sa référence reprise. Refusé : devis perdu, avec la raison et son mot ;
+ * mais une commande déjà confirmée entre-temps n'est pas défaite : c'est signalé, à vérifier avec le client.
+ */
+function appliquerReponseDevis(c, r) {
+  if (!c?.devis || !r?.decision || c.devis.reponse?.date === r.date) return null;
+  const cl = nomClient(c.clientId), jour = String(r.date || "").slice(0, 10) || today();
+  c.devis.reponse = { decision: r.decision, nom: r.nom || "", date: r.date || new Date().toISOString(), refClient: r.refClient || "", mot: r.mot || "", motif: r.motif || "" };
+  if (r.decision === "accepte") {
+    const etaitPerdu = !!c.perdu; devisAccepte(c); c.devis.accepte = jour;
+    if (r.refClient && !c.refClient) c.refClient = r.refClient;
+    return { decision: "accepte", niveau: "ok", texte: `${cl} a accepté le devis ${c.ref} en ligne${r.nom ? ` (${r.nom})` : ""} : commande confirmée, à planifier${etaitPerdu ? " (elle était marquée perdue)" : ""}.` };
+  }
+  if (c.statut !== "devis") return { decision: "refuse", niveau: "warn", texte: `${cl} a refusé le devis ${c.ref} en ligne, mais la commande est déjà confirmée : à vérifier avec le client.` };
+  devisPerdu(c, { motif: MOTIF_REFUS_EN_PERTE[r.motif] || "autre", note: r.mot ? `Réponse en ligne : ${r.mot}` : "Refusé en ligne par le client" }); c.perdu.date = jour; c.perdu.enLigne = true;
+  return { decision: "refuse", niveau: "warn", texte: `${cl} a refusé le devis ${c.ref} en ligne${r.motif ? ` (${libDe(MOTIFS_PERTE, MOTIF_REFUS_EN_PERTE[r.motif] || "autre").toLowerCase()})` : ""}${r.mot ? ` : « ${r.mot} »` : ""}.` };
+}
+/** Relance d'un devis resté sans réponse, dans la langue du client : { langue, sujet, texte }. */
+function texteRelanceDevis(c, url = "") {
+  const cl = parId(S.clients, c.clientId) || {}, L = langueDevis(c), d = c.devis || {}, E = S.entreprise || {}, sal = { fr: "Bonjour", en: "Hello", es: "Buenos días" }[L] + (cl.contact ? " " + cl.contact : "");
+  const prix = `${fmt(d.prix ?? c.prix, 0)} ${(d.devise || c.devise) === "EUR" ? "€" : "MAD"} HT`, v = d.validite ? d.validite.split("-").reverse().join("/") : "—", tr = `${c.origine || "?"} → ${c.destination || "?"}`;
+  const T = {
+    fr: { s: `Devis ${c.ref} — ${tr}`, t: `avez-vous pu regarder notre devis ${c.ref} pour votre transport ${tr} (${prix}, valable jusqu'au ${v}) ?${url ? `\nVous pouvez l'accepter ou nous répondre en un clic : ${url}` : ""}`, f: "Cordialement" },
+    en: { s: `Quotation ${c.ref} — ${tr}`, t: `have you had a chance to look at our quotation ${c.ref} for your shipment ${tr} (${prix}, valid until ${v})?${url ? `\nYou can accept it or reply in one click: ${url}` : ""}`, f: "Best regards" },
+    es: { s: `Presupuesto ${c.ref} — ${tr}`, t: `¿ha podido revisar nuestro presupuesto ${c.ref} para su transporte ${tr} (${prix}, válido hasta el ${v})?${url ? `\nPuede aceptarlo o respondernos con un clic: ${url}` : ""}`, f: "Saludos cordiales" },
+  };
+  return { langue: L, sujet: T[L].s, texte: `${sal},\n\n${T[L].t}\n\n${T[L].f},\n${E.nom || ""}`.trim() };
+}
+const joursRelanceDevis = () => Math.max(0, Math.round(num(S.params?.relanceDevisJours, 2)));
+/** Jour et heure (ms) de la relance d'un devis : N jours après son envoi, 9 h 30 heure du Maroc, tant qu'il est valable ; null sinon. */
+function quandRelanceDevis(c) {
+  const n = joursRelanceDevis(); if (!n || !c?.devis?.date) return null;
+  const jour = dateISO(Date.parse(c.devis.date + "T00:00:00Z") + n * 86400000);
+  if (c.devis.validite && jour > c.devis.validite) return null;
+  return dateHeureMaroc(jour, "09:30");
+}
+/**
+ * Relances des devis sans réponse entre deux instants (même forme que planNotifications) : une ligne au fil de l'équipe (commercial) ;
+ * un e-mail au client si S.params.relanceDevisAuto et une adresse, avec le lien du devis : le relais ne l'envoie pas si le client a répondu entre-temps.
+ */
+function planRelancesDevis({ depuis = Date.now(), jusqua = Date.now() + 7 * 86400000, urlLien = () => "" } = {}) {
+  const r = [];
+  for (const c of S.commandes || []) {
+    if (c.statut !== "devis" || !c.devis || c.perdu || c.devis.reponse) continue; // la validité est vérifiée par quandRelanceDevis
+    const quand = quandRelanceDevis(c); if (quand === null || quand < depuis || quand > jusqua) continue;
+    const cl = parId(S.clients, c.clientId) || {}, lien = lienDevisAJour(c) && c.lienDevis.expire * 1000 > quand ? c.lienDevis : null, url = lien ? urlLien(lien) || "" : "";
+    const auto = !!S.params?.relanceDevisAuto && /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(String(cl.email || "").trim()), cle = `devis:${c.id}:${c.devis.date}:relance`;
+    r.push({ id: `${cle}:equipe`, cle: `${cle}:equipe`, quand, canal: "in_app", audience: "commercial", destination: "", sujet: `Devis ${c.ref}`, commandeId: c.id,
+      texte: `Devis ${c.ref} sans réponse depuis ${joursRelanceDevis()} j — ${cl.nom || "client"}, ${fmt(c.devis.prix, 0)} ${c.devis.devise === "EUR" ? "€" : "MAD"} HT, valable jusqu'au ${dateFr(c.devis.validite)} : ${auto ? "relance envoyée par e-mail au client." : "relancer le client."}` });
+    if (auto) { const t = texteRelanceDevis(c, url); r.push({ id: `${cle}:client`, cle: `${cle}:client`, quand, canal: "email", audience: "client_externe", destination: cl.email.trim(), nom: cl.nom, langue: t.langue, sujet: t.sujet, texte: t.texte, commandeId: c.id, ...(lien ? { devis: { lien: lien.id } } : {}) }); }
+  }
+  return r.sort((a, b) => a.quand - b.quand);
 }

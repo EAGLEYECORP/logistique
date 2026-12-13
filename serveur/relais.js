@@ -24,8 +24,9 @@ const { creerLiens } = require("./liens.js");
 const { creerItineraire } = require("./itineraire.js");
 const { creerVeille } = require("./veille.js");
 const { page: pageLien } = require("./page-lien.js");
+const { pageDevis } = require("./page-devis.js");
 
-const VERSION = "2.3.1";
+const VERSION = "2.4.0";
 const NOEUD_KMH = 1.852;
 
 /** Normalise une position reçue sous des formes variées. Renvoie null si inutilisable. */
@@ -45,6 +46,16 @@ function normaliser(brut, { unite = "kmh", maintenant = Date.now() / 1000 } = {}
   if (!id || id.length > 64 || !Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180 || (lat === 0 && lon === 0) || !Number.isFinite(t)) return null;
   if (t > maintenant + 600 || t < maintenant - 7 * 86400) return null; // horloge folle ou position trop ancienne
   return { id, t: Math.floor(t), lat: Math.round(lat * 1e6) / 1e6, lon: Math.round(lon * 1e6) / 1e6, v: v === null ? null : Math.round(v * 10) / 10, cap: Number.isFinite(cap) ? Math.round(cap) : null, ...(temp !== null ? { temp } : {}) };
+}
+
+/** Message à l'équipe quand un client répond à un devis par son lien (français, comme les autres alertes du relais). */
+function alerteReponseDevis(l) {
+  const d = l.devis || {}, r = l.reponse || {}, milliers = (x) => String(Math.round(Number(x) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, " "), jour = (x) => (x ? x.split("-").reverse().join("/") : "");
+  const prix = `${milliers(d.prix)} ${d.devise === "MAD" ? "MAD" : "€"} HT`, trajet = [d.origine, d.destination].filter(Boolean).join(" → ");
+  const texte = r.decision === "accepte"
+    ? `Devis ${d.ref} accepté par ${d.client || "le client"}${r.nom ? ` (${r.nom})` : ""} : ${prix}${trajet ? `, ${trajet}` : ""}${d.chargement ? `, chargement le ${jour(d.chargement)}` : ""}${r.refClient ? `, sa référence ${r.refClient}` : ""}. Commande à planifier.${r.mot ? ` Son mot : « ${r.mot} »` : ""}`
+    : `Devis ${d.ref} refusé par ${d.client || "le client"}${r.motif ? ` (${{ prix: "trop cher", delai: "date ou délai", autre: "autre raison" }[r.motif] || r.motif})` : ""}${r.mot ? ` : « ${r.mot} »` : ""}.`;
+  return { texte, niveau: "info", cle: `devis:${l.id}` };
 }
 
 function creer({ jetonEcriture, jetonLecture, dossier = null, retentionJours = 30, maxParAppareil = 6000, origine = "*", limiteParMinute = 900, racine = path.join(__dirname, "..") , canaux = {}, http_ = (...a) => fetch(...a), photosMaxMo = 2048, smtp = null, ntfyHotes = ["ntfy.sh"], courriel_ = envoyerCourriel, coffre = creerCoffre(null), journalAcces = false, purgePhotosMois = 0, multi = null, marches_ = recupererMarches, imap = null, releve_ = releverBoite, liensMaxMo = 1024, piecesMaxMo = 500, piecesMessageMaxMo = 20, itineraire = {} } = {}) {
@@ -115,9 +126,9 @@ function creer({ jetonEcriture, jetonLecture, dossier = null, retentionJours = 3
   async function diffuserAlerte({ texte, niveau, cle }) {
     const envoyes = [], erreurs = [];
     const poste = async (nom, url, opts) => { try { const r = await http_(url, { method: "POST", ...opts }); if (r.ok) envoyes.push(nom); else erreurs.push(`${nom} : réponse ${r.status}`); } catch (e) { erreurs.push(`${nom} : ${e.message}${e.cause?.code ? " (" + e.cause.code + ")" : ""}`); } };
-    const urgent = niveau === "danger";
-    if (canaux.ntfy?.url) await poste("ntfy", canaux.ntfy.url, { body: texte, headers: { Title: "Logistique Fret", Priority: urgent ? "high" : "default", Tags: urgent ? "rotating_light" : "warning" } });
-    if (canaux.telegram?.token && canaux.telegram?.chat) await poste("telegram", `${canaux.telegram.api || "https://api.telegram.org"}/bot${canaux.telegram.token}/sendMessage`, { headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chat_id: canaux.telegram.chat, text: `${urgent ? "🚨 " : "⚠️ "}${texte}` }) });
+    const urgent = niveau === "danger", info = niveau === "info"; // info : bonne nouvelle (devis accepté…), sans signe d'alerte
+    if (canaux.ntfy?.url) await poste("ntfy", canaux.ntfy.url, { body: texte, headers: { Title: "Logistique Fret", Priority: urgent ? "high" : "default", Tags: urgent ? "rotating_light" : info ? "white_check_mark" : "warning" } });
+    if (canaux.telegram?.token && canaux.telegram?.chat) await poste("telegram", `${canaux.telegram.api || "https://api.telegram.org"}/bot${canaux.telegram.token}/sendMessage`, { headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chat_id: canaux.telegram.chat, text: `${urgent ? "🚨 " : info ? "✅ " : "⚠️ "}${texte}` }) });
     if (canaux.whatsapp?.token && canaux.whatsapp?.phoneId) for (const dest of canaux.whatsapp.destinataires || []) {
       const corps = canaux.whatsapp.modele ? { messaging_product: "whatsapp", to: dest, type: "template", template: { name: canaux.whatsapp.modele, language: { code: canaux.whatsapp.langue || "fr" }, components: [{ type: "body", parameters: [{ type: "text", text: texte.slice(0, 900) }] }] } } : { messaging_product: "whatsapp", to: dest, type: "text", text: { body: texte.slice(0, 3800) } };
       await poste(`whatsapp:${dest}`, `${canaux.whatsapp.api || "https://graph.facebook.com/v20.0"}/${canaux.whatsapp.phoneId}/messages`, { headers: { Authorization: `Bearer ${canaux.whatsapp.token}`, "Content-Type": "application/json" }, body: JSON.stringify(corps) });
@@ -151,6 +162,7 @@ function creer({ jetonEcriture, jetonLecture, dossier = null, retentionJours = 3
       const lien = String(m.docs.lien ?? ""), lignes = m.docs.lignes.slice(0, 30).map((x) => ({ id: String(x?.id ?? "").slice(0, 40), texte: String(x?.texte ?? "").slice(0, 200) })).filter((x) => x.id && x.texte);
       if (lignes.length) r.docs = { lien: /^[A-Za-z0-9_-]{24,64}$/.test(lien) ? lien : "", avant: String(m.docs.avant ?? "").slice(0, 2000), apres: String(m.docs.apres ?? "").slice(0, 2000), lignes };
     }
+    if (m.devis && typeof m.devis === "object" && /^[A-Za-z0-9_-]{24,64}$/.test(String(m.devis.lien ?? ""))) r.devis = { lien: String(m.devis.lien) }; // relance d'un devis : rien à envoyer si le client a répondu
     return { message: r };
   }
   async function envoyerNotif(m) {
@@ -189,8 +201,8 @@ function creer({ jetonEcriture, jetonLecture, dossier = null, retentionJours = 3
       for (const m of planif.messages) {
         if (planif.etats[m.id] || m.quand > maintenant) continue;
         if (maintenant - m.quand > 6 * 3600000) { planif.etats[m.id] = { statut: "perime", t: maintenant }; faits.push({ id: m.id, statut: "perime" }); continue; }
-        const pret = documentsRestants(m);
-        if (!pret) { planif.etats[m.id] = { statut: "inutile", t: maintenant }; faits.push({ id: m.id, statut: "inutile" }); continue; } // tout est arrivé par le lien de dépôt
+        const pret = m.devis?.lien && !liens.devisEnAttente(m.devis.lien) ? null : documentsRestants(m);
+        if (!pret) { planif.etats[m.id] = { statut: "inutile", t: maintenant }; faits.push({ id: m.id, statut: "inutile" }); continue; } // tout est arrivé par le lien de dépôt, ou le client a répondu au devis
         if (!quotaNotif(maintenant)) break;
         const r = await envoyerNotif(pret), statut = r.envoyes.length ? "envoye" : "erreur";
         planif.etats[m.id] = { statut, t: maintenant, envoyes: r.envoyes, erreurs: r.erreurs.slice(0, 5) }; faits.push({ id: m.id, statut, ...r });
@@ -199,8 +211,8 @@ function creer({ jetonEcriture, jetonLecture, dossier = null, retentionJours = 3
     } finally { tickEnCours = false; }
     return faits;
   }
-  /* ---------- liens sans compte : dépôt des documents par le client, étapes de douane par le transitaire (serveur/liens.js) ---------- */
-  const liens = creerLiens({ dossier, coffre, maxMo: liensMaxMo });
+  /* ---------- liens sans compte : dépôt des documents par le client, étapes de douane par le transitaire, devis (serveur/liens.js) ---------- */
+  const liens = creerLiens({ dossier, coffre, maxMo: liensMaxMo, surReponse: (l) => { const a = alerteReponseDevis(l); diffuserAlerte(a).then((r) => noterAlerte({ t: Date.now(), ...a, envoyes: r.envoyes }), () => noterAlerte({ t: Date.now(), ...a, envoyes: [] })); } });
   /* ---------- itinéraire poids lourd (serveur/itineraire.js) ---------- */
   const routes = creerItineraire({ http_, dossier, coffre, ...itineraire });
   /* ---------- boîte des demandes : la boîte e-mail de l'entreprise relevée par IMAP (lecture seule), messages gardés pour l'application ---------- */
@@ -318,8 +330,8 @@ function creer({ jetonEcriture, jetonLecture, dossier = null, retentionJours = 3
         res.writeHead(200, entetes({ "Content-Type": "text/html; charset=utf-8", ...ENTETES_PUBLICS })); return res.end(page(lang));
       }
 
-      // --- liens de dépôt et liens transitaire (identifiant secret dans l'adresse) ---
-      if (await liens.traiterPublic(req, res, p, { json, entetes, entetesPublics: ENTETES_PUBLICS, page: pageLien, corpsOctets, corpsJson: async (r) => JSON.parse(await corps(r, 20000)) })) return;
+      // --- liens de dépôt, liens transitaire et liens de devis (identifiant secret dans l'adresse) ---
+      if (await liens.traiterPublic(req, res, p, { json, entetes, entetesPublics: ENTETES_PUBLICS, page: (type, langue, erreur) => (type === "devis" ? pageDevis(langue, erreur) : pageLien(type, langue, erreur)), corpsOctets, corpsJson: async (r) => JSON.parse(await corps(r, 20000)) })) return;
 
       // --- mode multi-utilisateur : comptes, données par enregistrement, application servie par le relais ---
       if (multi && await multi.traiter(req, res, url, p, ip, entetes, !!jetonLecture && egal(jetonDe(req, url), jetonLecture))) return;

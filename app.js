@@ -197,6 +197,7 @@ const ONGLETS = [
   ["tableau", "Accueil", "home", ""],
   ["commandes", "Commandes", "box", "Exploitation"],
   ["demandes", "Demandes", "mail", "Exploitation"],
+  ["chiffres", "Chiffres commerciaux", "gauge", "Exploitation"],
   ["operations", "Opérations", "flag", "Exploitation"],
   ["planning", "Planning", "calendar", "Exploitation"],
   ["direct", "Carte", "radar", "Exploitation"],
@@ -226,13 +227,13 @@ const ONGLETS_MOBILE = ["tableau", "direct", "commandes", "camions"]; // (ancien
     la section n'affiche que les pages permises (profils, accès par service), en onglets en haut de la page. */
 const SECTIONS = [
   ["aujourdhui", "Aujourd'hui", "home", ["tableau", "operations"]],
-  ["commandes", "Commandes", "box", ["commandes", "demandes", "clients"]],
+  ["commandes", "Commandes", "box", ["commandes", "demandes", "clients", "chiffres"]],
   ["voyages", "Voyages", "ship", ["voyages", "planning", "passages", "direct", "gps", "itineraires", "douane", "international", "peages"]],
   ["flotte", "Flotte", "truck", ["camions", "chauffeurs", "carburant", "tachy"]],
   ["argent", "Argent", "receipt", ["factures", "rentabilite", "direction"]],
   ["reglages", "Réglages", "settings", ["parametres", "utilisateurs", "acces", "journal", "nomenclature"]],
 ];
-const LIB_ONGLET_COURT = { tableau: "Aujourd'hui", direct: "Carte", gps: "Traces GPS", itineraires: "Trajets", international: "Autorisations", peages: "Péages", carburant: "Gasoil", tachy: "Tachygraphe", parametres: "Réglages", nomenclature: "Codes SH", passages: "Passages douane" };
+const LIB_ONGLET_COURT = { tableau: "Aujourd'hui", direct: "Carte", gps: "Traces GPS", itineraires: "Trajets", international: "Autorisations", peages: "Péages", carburant: "Gasoil", tachy: "Tachygraphe", parametres: "Réglages", nomenclature: "Codes SH", passages: "Passages douane", chiffres: "Chiffres" };
 const CLE_SECTIONS = "logistique-sections";
 /** Pages permises d'une section (dans l'ordre de la section). */
 const pagesSection = (s) => s[3].filter((id) => ONGLETS.some((o) => o[0] === id));
@@ -1191,9 +1192,26 @@ function menuPlus() {
 }
 
 /* ---------- Recherche globale (⌘K / Ctrl+K) ---------- */
+/** Actions rapides de la palette : [titre, icône, sous-titre, page, geste] — seulement celles que le profil peut faire.
+    Le geste est le bouton d'en-tête de la page (#actions), sinon l'action de la page ; l'export du comptable est dans Réglages → Données. */
+const ACTIONS_RAPIDES = [
+  ["Nouvelle commande", "plus", "Ouvrir la fiche d'une nouvelle commande", "commandes", "ajouter"],
+  ["Coller un message", "file", "Coller une demande reçue par e-mail, WhatsApp ou SMS", "demandes", "coller-boite"],
+  ["Chiffres commerciaux", "gauge", "Demandes, devis gagnés, délai de réponse, marge par client et par trajet", "chiffres", ""],
+  ["Export pour le comptable", "download", "Ventes, encaissements et TVA du mois, pour Excel", "parametres", "compta"],
+];
+const actionsRapides = () => ACTIONS_RAPIDES.filter(([, , , page, geste]) => ongletPermis(page) && (geste !== "compta" || roleCourant().finances));
+async function faireActionRapide(page, geste) {
+  if (geste === "compta") { ongletReglages = "donnees"; afficher("parametres"); document.getElementById("carte-comptable")?.scrollIntoView({ block: "start" }); return; }
+  afficher(page);
+  if (!geste) return;
+  const b = document.querySelector(`#actions [data-act="${geste}"]`);
+  if (b) b.click(); else await agirPage(page, geste);
+}
 function indexRecherche() {
   const r = [];
-  const add = (onglet, icone, titre, sous) => r.push({ onglet, icone, titre, sous, cle: sansAccent(titre + " " + sous) });
+  const add = (onglet, icone, titre, sous, geste) => r.push({ onglet, icone, titre, sous, geste, cle: sansAccent(titre + " " + sous) });
+  actionsRapides().forEach(([titre, icone, sous, page, geste]) => add(page, icone, titre, sous, geste ?? ""));
   ONGLETS.forEach(([id, lib, icone]) => add(id, icone, lib, "Aller à la page"));
   S.commandes.forEach((c) => add("commandes", "box", `${c.ref} · ${nomClient(c.clientId)}`, `${c.origine} → ${c.destination} · ${libStatutCmd(c.statut)}${c.cmr ? " · CMR " + c.cmr : ""}`));
   S.clients.forEach((c) => add("clients", "building", c.nom, [c.ville, c.pays, c.ice].filter(Boolean).join(" · ")));
@@ -1218,11 +1236,13 @@ function ouvrirRecherche() {
   let sel = 0, res = [];
   const rendre = () => {
     const q = sansAccent($("#pq").value).trim().split(/\s+/).filter(Boolean);
-    res = (q.length ? index.filter((x) => q.every((m) => x.cle.includes(m))) : index.filter((x) => x.sous === "Aller à la page")).slice(0, 12);
+    res = (q.length ? index.filter((x) => q.every((m) => x.cle.includes(m))) : index.filter((x) => x.geste !== undefined || x.sous === "Aller à la page")).slice(0, 12);
     sel = Math.min(sel, Math.max(0, res.length - 1));
-    $("#pres").innerHTML = res.map((x, i) => `<button type="button" class="pres ${i === sel ? "sel" : ""}" data-i="${i}" role="option">${ic(x.icone)}<span><strong>${esc(x.titre)}</strong><span class="sub">${esc(x.sous)}</span></span></button>`).join("") || `<p class="hint" style="padding:12px 16px;margin:0">Aucun résultat.</p>`;
+    const nbActions = res.filter((x) => x.geste !== undefined).length;
+    const groupe = (i) => (q.length || !nbActions ? "" : i === 0 ? `<div class="pres-groupe">Actions rapides</div>` : i === nbActions ? `<div class="pres-groupe">Pages</div>` : "");
+    $("#pres").innerHTML = res.map((x, i) => `${groupe(i)}<button type="button" class="pres ${i === sel ? "sel" : ""}${x.geste !== undefined ? " action" : ""}" data-i="${i}" role="option">${ic(x.icone)}<span><strong>${esc(x.titre)}</strong><span class="sub">${esc(x.sous)}</span></span></button>`).join("") || `<p class="hint" style="padding:12px 16px;margin:0">Aucun résultat.</p>`;
   };
-  const ouvrir = (i) => { const x = res[i]; if (!x) return; d.close(); afficher(x.onglet); };
+  const ouvrir = (i) => { const x = res[i]; if (!x) return; d.close(); if (x.geste !== undefined) faireActionRapide(x.onglet, x.geste); else afficher(x.onglet); };
   d.oninput = () => { sel = 0; rendre(); };
   d.onkeydown = (e) => {
     if (e.key === "ArrowDown") { sel = Math.min(sel + 1, res.length - 1); rendre(); e.preventDefault(); }
@@ -1234,7 +1254,10 @@ function ouvrirRecherche() {
   d.showModal(); rendre(); $("#pq").focus();
 }
 document.addEventListener("keydown", (e) => {
-  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); ouvrirRecherche(); }
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); ouvrirRecherche(); return; }
+  // « / » ouvre aussi la recherche, comme sur la plupart des sites — sauf pendant une saisie ou dans une fenêtre ouverte
+  const a = document.activeElement;
+  if (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey && !/INPUT|TEXTAREA|SELECT/.test(a?.tagName || "") && !a?.isContentEditable && !$("#modale").open) { e.preventDefault(); ouvrirRecherche(); }
 });
 document.addEventListener("click", (e) => {
   const g = e.target.closest("[data-act-global]");

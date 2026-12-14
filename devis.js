@@ -86,10 +86,25 @@ function historiquePrix(c) {
 }
 
 /* ---------- devis : envoi, réponse, taux de réussite ---------- */
-/** Note un devis envoyé : prix, date, validité (jours). */
-function noterDevis(c, { prix, validiteJours = 7, date = today() }) {
-  c.prix = num(prix); c.devis = { prix: num(prix), devise: c.devise || "EUR", date, validite: dateISO(Date.parse(date + "T00:00:00Z") + validiteJours * 86400000) };
+/** Note un devis envoyé : prix, date, validité (jours) ; avec l'estimation du coût faite à ce moment (comparée plus tard au coût réel). */
+function noterDevis(c, { prix, validiteJours = 7, date = today(), estimation = null, maintenant = new Date().toISOString() }) {
+  // premier envoi : heure du tout premier devis de la commande (un nouveau prix ne le change pas) — sert au délai entre la demande et le devis
+  const premier = c.devis?.premier || (c.devis?.date ? `${c.devis.date}T12:00:00.000Z` : date === String(maintenant).slice(0, 10) ? maintenant : `${date}T12:00:00.000Z`);
+  c.prix = num(prix); c.devis = { prix: num(prix), devise: c.devise || "EUR", date, validite: dateISO(Date.parse(date + "T00:00:00Z") + validiteJours * 86400000), premier };
+  if (estimation) c.estimation = estimation;
   delete c.perdu; return c.devis;
+}
+/** Ce qu'on garde du prix conseillé avec le devis : coût de l'aller-retour estimé (MAD), d'où il vient, complet ou non. */
+const estimationDevis = (p, date = today()) => (num(p?.cout?.mad) > 0 ? { coutMad: Math.round(p.cout.mad), source: p.cout.source, n: p.cout.n || 0, complete: !!p.fiable, date } : null);
+/**
+ * Coût prévu au devis comparé au coût réel du voyage, une fois le voyage terminé (aller de la commande) :
+ * { estime, reel, ecart, pct, voyage, source } en MAD, coût complet (direct + structure) des deux côtés ; null sans estimation ou avant la fin du voyage.
+ */
+function ecartEstimation(c) {
+  const e = c?.estimation; if (!(num(e?.coutMad) > 0)) return null;
+  const v = S.voyages.find((x) => x.commandeId === c.id && x.statut === "termine"); if (!v) return null;
+  const m = margeVoyage(v), reel = Math.round(num(m?.total_direct) + num(m?.total_structure)); if (!(reel > 0)) return null;
+  return { estime: e.coutMad, reel, ecart: reel - e.coutMad, pct: Math.round(((reel - e.coutMad) / e.coutMad) * 1000) / 10, voyage: v, source: e.source };
 }
 const MOTIFS_PERTE = [["prix", "Trop cher"], ["delai", "Délai ou date"], ["capacite", "Pas de camion disponible"], ["autre", "Autre"]];
 function devisPerdu(c, { motif = "prix", prixConcurrent = 0, note = "" } = {}) { c.perdu = { date: today(), motif, ...(num(prixConcurrent) ? { prixConcurrent: num(prixConcurrent) } : {}), ...(note ? { note } : {}) }; return c.perdu; }

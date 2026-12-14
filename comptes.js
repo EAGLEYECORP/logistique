@@ -26,8 +26,8 @@ const PROFIL_DU_ROLE = { chef_entreprise: "direction", exploitant: "exploitant",
 
 /** Champs financiers retirés pour un rôle qui ne voit pas les prix et les marges. */
 const CHAMPS_FINANCIERS = {
-  voyages: ["prix", "lignesCout", "marge", "carburantMad", "fraisRouteMad", "douaneMad", "autresMad", "peagesMad", "peagesReelMad", "peagesEur", "peagesEurReel", "peagesEurPays", "peagesFr", "factureId"],
-  commandes: ["prix", "ferry", "fraisChauffeur", "autres", "factureId"],
+  voyages: ["prix", "lignesCout", "marge", "carburantMad", "fraisRouteMad", "douaneMad", "sousTraitanceMad", "autresMad", "peagesMad", "peagesReelMad", "peagesEur", "peagesEurReel", "peagesEurPays", "peagesFr", "factureId"],
+  commandes: ["prix", "ferry", "fraisChauffeur", "sousTraitance", "autres", "factureId", "estimation"],
   camions: ["fixeMensuel", "coutsFixes", "amortissement", "froid"],
   chauffeurs: ["perDiemJournalier", "perDiemDevise"],
   clients: ["delai", "encours"],

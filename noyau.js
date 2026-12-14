@@ -513,7 +513,7 @@ const TYPES_COUT = [
   ["carburant", "Carburant", "carburant"], ["peage_ma", "Péages Maroc", "peagesMaroc"], ["peage_eu", "Péages Europe", "peagesEurope"], ["peage_fr", "Péages France", "peagesFrance"],
   ["traversee", "Traversée", "traversees"], ["per_diem_chauffeur", "Per diem chauffeur", "fraisRoute"], ["parking_securise", "Parking sécurisé", "fraisRoute"], ["parking_port", "Parking au port", "fraisRoute"],
   ["hebergement", "Hébergement (repos hebdomadaire)", "fraisRoute"], ["douane_frais", "Douane / transitaire", "douane"], ["inspection_sanitaire", "Inspection sanitaire", "douane"],
-  ["frais_douane_destination", "Douane à destination", "douane"], ["froid_energie", "Énergie du groupe froid", "froid"], ["amendes", "Amendes", "amendes"], ["maintien", "Dépannage, pneus en route", "maintien"],
+  ["frais_douane_destination", "Douane à destination", "douane"], ["sous_traitance", "Sous-traitance / affrètement", "sousTraitance"], ["froid_energie", "Énergie du groupe froid", "froid"], ["amendes", "Amendes", "amendes"], ["maintien", "Dépannage, pneus en route", "maintien"],
   ["autre", "Autre", "autres"], ["amortissement_camion", "Amortissement camion", null], ["amortissement_remorque", "Amortissement remorque", null], ["charges_fixes", "Charges fixes", null], ["charges_generales", "Charges générales", null],
 ];
 const SOURCES_COUT = [["saisie", "Saisie"], ["gps", "Mesuré par GPS"], ["fuel_card_csv", "Carte carburant"], ["facture_armateur", "Facture de l'armateur"], ["calcule", "Calculé"], ["ticket", "Ticket du chauffeur"]];
@@ -555,7 +555,7 @@ function coutsHerites(v) {
   p("peage_eu", eu[0] * taux, eu[1]);
   for (const t of v.traversees || []) p("traversee", coutTraversee(t) * taux, "calcule", { sens: t.sens });
   p("carburant", num(v.carburantMad), "saisie"); p("per_diem_chauffeur", num(v.fraisRouteMad), "saisie", { libelle: "Per diem, hôtel, parkings" });
-  p("douane_frais", num(v.douaneMad), "saisie"); p("autre", num(v.autresMad), "saisie");
+  p("douane_frais", num(v.douaneMad), "saisie"); p("sous_traitance", num(v.sousTraitanceMad), "saisie"); p("autre", num(v.autresMad), "saisie");
   return r;
 }
 /**
@@ -570,7 +570,7 @@ function lignesVoyage(v) {
 function coutVoyage(v) { return memoCalcul("cout", v, () => coutVoyageCalcul(v)); }
 function coutVoyageCalcul(v) {
   const taux = tauxVoyage(v);
-  const parts = { peagesMaroc: 0, peagesFrance: 0, peagesEurope: 0, traversees: 0, carburant: 0, fraisRoute: 0, douane: 0, autres: 0, froid: 0, amendes: 0, maintien: 0 };
+  const parts = { peagesMaroc: 0, peagesFrance: 0, peagesEurope: 0, traversees: 0, carburant: 0, fraisRoute: 0, douane: 0, sousTraitance: 0, autres: 0, froid: 0, amendes: 0, maintien: 0 };
   for (const l of lignesVoyage(v)) parts[typeCout(l.type)[2]] += l.mad;
   const total = Object.values(parts).reduce((a, b) => a + b, 0);
   const prixAller = v.devise === "EUR" ? num(v.prix) * taux : num(v.prix), prixRetour = typeof prixRetourMad === "function" ? prixRetourMad(v, taux) : 0, prix = prixAller + prixRetour; // le retour chargé a sa propre commande (aller_retour.js)
@@ -718,10 +718,10 @@ function figerTauxPiece(p) {
   return p;
 }
 
-/** Coût d'une commande en MAD : trajet lié (gasoil + péages) + ferry + frais chauffeur + autres. */
+/** Coût d'une commande en MAD : trajet lié (gasoil + péages) + ferry + frais chauffeur + sous-traitance (affrètement) + autres. */
 function coutCommande(c) {
   const t = c.trajetId && parId(S.trajets, c.trajetId);
-  return (t ? t.calcul.coutTotal : 0) + num(c.ferry) + num(c.fraisChauffeur) + num(c.autres);
+  return (t ? t.calcul.coutTotal : 0) + num(c.ferry) + num(c.fraisChauffeur) + num(c.sousTraitance) + num(c.autres);
 }
 
 function margeCommande(c) {

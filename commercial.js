@@ -35,6 +35,7 @@ const champsCommande = (c = {}) => [
   { name: "refClient", label: "Référence client", value: c.refClient },
   { name: "ferry", label: "Ferry / traversée (MAD)", type: "number", value: c.ferry, min: 0 },
   { name: "fraisChauffeur", label: "Frais de route chauffeur (MAD)", type: "number", value: c.fraisChauffeur, min: 0 },
+  { name: "sousTraitance", label: "Sous-traitance / affrètement (MAD)", type: "number", value: c.sousTraitance, min: 0 },
   { name: "autres", label: "Autres frais (MAD)", type: "number", value: c.autres, min: 0 },
   { name: "notes", label: "Notes", type: "textarea", full: true, value: c.notes },
 ];
@@ -42,7 +43,7 @@ const lireCommande = (v) => ({
   clientId: v.clientId, marchandise: v.marchandise, origine: v.origine, paysOrigine: v.paysOrigine, destination: v.destination, paysDest: v.paysDest,
   dateChargement: v.dateChargement, dateLivraison: v.dateLivraison, poids: num(v.poids), palettes: num(v.palettes), prix: num(v.prix), devise: v.devise,
   tempMin: v.tempMin === "" || v.tempMin === undefined ? undefined : num(v.tempMin), tempMax: v.tempMax === "" || v.tempMax === undefined ? undefined : num(v.tempMax),
-  chauffeurId: v.chauffeurId, camionId: v.camionId, cmr: v.cmr, refClient: v.refClient, ferry: num(v.ferry), fraisChauffeur: num(v.fraisChauffeur), autres: num(v.autres), notes: v.notes,
+  chauffeurId: v.chauffeurId, camionId: v.camionId, cmr: v.cmr, refClient: v.refClient, ferry: num(v.ferry), fraisChauffeur: num(v.fraisChauffeur), sousTraitance: num(v.sousTraitance), autres: num(v.autres), notes: v.notes,
 });
 
 VUES.commandes = {
@@ -78,7 +79,7 @@ VUES.commandes = {
             <td>${esc(lieu(c.origine, c.paysOrigine))} → ${esc(lieu(c.destination, c.paysDest))}<span class="sub">${[c.poids && fmt(c.poids) + " kg", c.palettes && fmt(c.palettes) + " pal.", c.cmr && "CMR " + c.cmr].filter(Boolean).map(esc).join(" · ")}</span></td>
             <td>${dateFr(c.dateChargement)}${c.statut === "devis" || c.statut === "confirme" ? (jc === 0 ? " " + badge("Aujourd'hui", "warn") : jc < 0 ? " " + badge("En retard", "danger") : "") : ""}<span class="sub">→ ${dateFr(c.dateLivraison)}</span></td>
             <td>${c.chauffeurId ? esc(nomChauffeur(c.chauffeurId)) : badge("À affecter", "warn")}<span class="sub">${c.camionId ? esc(nomCamion(c.camionId)) : ""}</span></td>
-            <td class="r num fin">${fmtDevise(c.prix, c.devise)}<span class="sub ${m.marge < 0 ? "neg" : ""}">${c.trajetId || coutCommande(c) ? `marge ${fmt(m.marge)} MAD · ${fmt(m.taux)} %${c.trajetId ? "" : " · hors gasoil"}` : "coûts non saisis"}</span></td>
+            <td class="r num fin">${fmtDevise(c.prix, c.devise)}<span class="sub ${m.marge < 0 ? "neg" : ""}">${c.trajetId || coutCommande(c) ? `marge ${fmt(m.marge)} MAD · ${fmt(m.taux)} %${c.trajetId ? "" : " · hors gasoil"}` : "coûts non saisis"}</span>${typeof ligneEstimation === "function" ? ligneEstimation(c) : ""}</td>
             <td>${badge(libStatutCmd(c.statut), niveauStatut[c.statut])}${typeof puceDevis === "function" ? puceDevis(c) : ""}${typeof puceDocuments === "function" ? puceDocuments(c) : ""}${typeof puceAttente === "function" ? puceAttente(c) : ""}${lien ? `<span class="sub">${lien.sens === "aller" ? "Aller" : "Retour"} du voyage ${esc(lien.v.ref)}</span>` : ""}${facture ? `<span class="sub">${esc(facture.numero)}</span>` : ""}</td>
             <td><div class="actions">
               ${typeof actionsDevis === "function" ? actionsDevis(c) : ""}${lien ? btn("ouvrir-voyage", lien.v.ref, { id: c.id, icone: "ship", cls: "btn ghost sm", titre: "Suivie par son voyage : ouvrir le voyage" })

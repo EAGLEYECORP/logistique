@@ -58,7 +58,7 @@ function voyageDepuisCommande(c, { ref = "" } = {}) {
     dateDepart: c.dateChargement || today(), dateRetourPrevue: dateISO(Date.parse((c.dateLivraison || c.dateChargement || today()) + "T00:00:00Z") + (c.dateLivraison ? 4 : 8) * 86400000), livraisonPrevue: c.dateLivraison ? `${c.dateLivraison}T12:00` : "",
     chauffeurId: c.chauffeurId || "", camionId: c.camionId || "", prix: num(c.prix), devise: c.devise || "EUR",
     ...(Number.isFinite(c.tempMin) ? { tempMin: c.tempMin } : {}), ...(Number.isFinite(c.tempMax) ? { tempMax: c.tempMax } : {}), ...(c.cmr ? { cmr: c.cmr } : {}), ...(c.refClient ? { refClient: c.refClient } : {}),
-    ...(num(c.fraisChauffeur) ? { fraisRouteMad: num(c.fraisChauffeur) } : {}), ...(num(c.autres) ? { autresMad: num(c.autres) } : {}),
+    ...(num(c.fraisChauffeur) ? { fraisRouteMad: num(c.fraisChauffeur) } : {}), ...(num(c.sousTraitance) ? { sousTraitanceMad: num(c.sousTraitance) } : {}), ...(num(c.autres) ? { autresMad: num(c.autres) } : {}),
   };
 }
 /** Commande de retour pré-remplie d'après un voyage : chargement là où l'aller livre, livraison au départ de l'aller. */

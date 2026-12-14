@@ -12,6 +12,12 @@
 
 const LIB_ETAT_DEVIS = { a_chiffrer: ["À chiffrer", "warn"], envoye: ["Devis envoyé", "neutral"], expire: ["Devis expiré", "danger"], gagne: ["Devis gagné", "ok"], perdu: ["Perdu", "danger"] };
 const fmtPrix = (x, d) => `${fmt(x, 0)} ${d === "EUR" ? "€" : "MAD"}`;
+/** Sous le prix d'une commande dont le voyage est terminé : coût prévu au devis et coût réel (en rouge si le réel dépasse de plus de 5 %). */
+function ligneEstimation(c) {
+  const x = ecartEstimation(c); if (!x) return "";
+  const sens = x.pct > 0 ? `${fmt(x.pct, 1)} % au-dessus du devis` : x.pct < 0 ? `${fmt(-x.pct, 1)} % sous le devis` : "égal au devis";
+  return `<span class="sub ${x.pct > 5 ? "neg" : ""}" title="Coût complet de l'aller-retour : ${fmt(x.estime)} MAD prévus au devis, ${fmt(x.reel)} MAD relevés sur le voyage ${esc(x.voyage.ref || "")}">coût réel ${sens}</span>`;
+}
 /** Le devis en ligne : ouvert ou non par le client (relevé sur le relais). */
 const etatEnLigne = (c) => (lienDevisAJour(c) ? ` · ${c.lienDevis.vu ? `vu le ${dateFr(String(c.lienDevis.vu).slice(0, 10))}` : "en ligne, pas encore ouvert"}` : "");
 function puceDevis(c) {
@@ -43,7 +49,7 @@ async function chiffrerCommande(c) {
       <label class="f">Valable (jours)<input type="number" name="validite" min="1" step="1" value="7"></label></div>`;
   const f = await modale({ titre: `Chiffrer ${c.ref} — ${nomClient(c.clientId)}`, corps, valider: "Enregistrer le devis" });
   if (!f) return;
-  noterDevis(c, { prix: f.prix, validiteJours: num(f.validite, 7) }); sauver(); rafraichir();
+  noterDevis(c, { prix: f.prix, validiteJours: num(f.validite, 7), estimation: estimationDevis(p) }); sauver(); rafraichir();
   await envoyerDevis(c);
 }
 let relaisSansDevis = false; // relais d'avant la 2.4.0 : pas de devis en ligne

@@ -10,7 +10,7 @@ const ctx = vm.createContext({
   console, crypto: globalThis.crypto, TextEncoder, TextDecoder, Uint8Array, Uint32Array, ArrayBuffer, DataView, Blob, Response,
   setTimeout, clearTimeout, indexedDB: undefined,
 });
-for (const f of ["data.js", "noyau.js", "aller_retour.js", "lecture_commande.js", "boite.js", "documents_commande.js", "pieces_demande.js", "quais.js", "quais_gps.js", "fret_retour.js", "devis.js", "plein.js", "relances.js", "encaissements.js", "pdf.js", "facture_pdf.js", "impression.js", "preuve_pdf.js", "adm.js", "gps.js", "conformite.js", "pilotage.js", "couts.js", "rentabilite.js", "capture.js", "tresorerie.js", "rapprochement.js", "investissement.js", "anomalies.js", "optimisation.js", "journal.js", "prevision.js", "jalons_notifications.js", "comptes.js", "planning.js", "portuaire.js", "passages.js", "ports_gps.js", "fiche.js", "liens.js", "itineraire.js", "coupures.js", "veille_relais.js", "resume_client.js", "mise_en_service.js", "dictee.js", "creneaux.js", "prixjour.js", "ia.js", "stockage.js", "sauvegarde.js", "comptable.js"]) vm.runInContext(fs.readFileSync(path.join(racine, f), "utf8"), ctx, { filename: f });
+for (const f of ["data.js", "noyau.js", "aller_retour.js", "lecture_commande.js", "boite.js", "documents_commande.js", "pieces_demande.js", "quais.js", "quais_gps.js", "fret_retour.js", "devis.js", "plein.js", "relances.js", "encaissements.js", "pdf.js", "facture_pdf.js", "impression.js", "preuve_pdf.js", "adm.js", "gps.js", "conformite.js", "pilotage.js", "couts.js", "rentabilite.js", "capture.js", "tresorerie.js", "rapprochement.js", "investissement.js", "anomalies.js", "optimisation.js", "journal.js", "prevision.js", "jalons_notifications.js", "comptes.js", "planning.js", "portuaire.js", "passages.js", "ports_gps.js", "fiche.js", "liens.js", "itineraire.js", "coupures.js", "veille_relais.js", "resume_client.js", "mise_en_service.js", "dictee.js", "creneaux.js", "prixjour.js", "ia.js", "stockage.js", "sauvegarde.js", "comptable.js", "chiffres_commerciaux.js"]) vm.runInContext(fs.readFileSync(path.join(racine, f), "utf8"), ctx, { filename: f });
 vm.runInContext("function libIntervention(t) { return t; }", ctx); // défini par app.js (interface)
 // N.xxx lit n'importe quelle déclaration de premier niveau ; N.S = … remplace l'état.
 const N = new Proxy({}, {
@@ -172,6 +172,9 @@ test("commande : marge avec trajet lié, frais et conversion EUR", () => {
   assert.strictEqual(m.prix, 20000);
   assert.strictEqual(m.marge, 6500);
   assert.strictEqual(m.taux, 32.5);
+  // commande confiée à un sous-traitant : son prix entre dans le coût, et passe au voyage créé depuis la commande
+  c.sousTraitance = 4000; assert.strictEqual(N.coutCommande(c), 17500); assert.strictEqual(N.margeCommande(c).marge, 2500);
+  assert.strictEqual(N.voyageDepuisCommande({ id: "x", ...c, origine: "Agadir", destination: "Lyon", dateChargement: "2026-11-20" }).sousTraitanceMad, 4000);
 });
 
 test("facture : totaux HT / TVA / TTC", () => {
@@ -1181,7 +1184,7 @@ test("lignes de coût : validation, devise, camion et chauffeur du voyage par d�
   assert.strictEqual(v.lignesCout.length, 1, "une ligne refusée n'est pas enregistrée");
   assert.deepStrictEqual([...N.ligneCoutErreurs({ type: "autre", montant: 1, devise: "MAD", source: "saisie", date: "hier" })], ["Date invalide"]);
   assert.strictEqual(N.retirerLigneCout(v, l.id), true); assert.strictEqual(N.retirerLigneCout(v, "x"), false); assert.strictEqual(v.lignesCout.length, 0);
-  assert.strictEqual(N.TYPES_COUT.length, 20); assert.strictEqual(new Set(N.TYPES_COUT.map((t) => t[0])).size, 20);
+  assert.strictEqual(N.TYPES_COUT.length, 21); assert.strictEqual(new Set(N.TYPES_COUT.map((t) => t[0])).size, 21);
 });
 
 test("une ligne réelle remplace l'estimation de son type, sans double compte ; les autres types s'ajoutent", () => {
@@ -1202,6 +1205,11 @@ test("une ligne réelle remplace l'estimation de son type, sans double compte ; 
   // un coût de structure enregistré sur le voyage n'entre pas dans les coûts directs
   N.ajouterLigneCout(v, { type: "charges_fixes", montant: 9999, source: "calcule" }); assert.strictEqual(N.coutVoyage(v).total, c.total);
   assert.strictEqual(N.lignesVoyage(v).filter((l) => l.projete).map((l) => l.type).sort().join(), "douane_frais,peage_ma");
+  // sous-traitance (affrètement) : rubrique à part, comptée dans le coût direct et la marge
+  const avantST = N.coutVoyage(v).total; v.sousTraitanceMad = 6000;
+  c = N.coutVoyage(v); assert.strictEqual(c.parts.sousTraitance, 6000, "ancien champ du voyage"); assert.strictEqual(c.total, avantST + 6000);
+  N.ajouterLigneCout(v, { type: "sous_traitance", montant: 700, devise: "EUR", ref: "Transports Benali" });
+  c = N.coutVoyage(v); assert.strictEqual(c.parts.sousTraitance, 7000, "la facture du sous-traitant remplace la saisie"); assert.strictEqual(c.total, avantST + 7000); assert.strictEqual(N.libTypeCout("sous_traitance"), "Sous-traitance / affrètement");
 });
 
 test("traversée : la facture d'un sens ne remplace que l'estimation de ce sens", () => {
@@ -1999,7 +2007,7 @@ test("arabe : chaque libellé fixe des écrans de direction, d'opérations, de r
   const c = vm.createContext({}); vm.runInContext(code + ";this.AR = AR; this.traduireTexte = traduireTexte;", c);
   const pats = [/section-title"[^>]*>([^<$]+?)(?: · \$\{|<\/)/g, /<h2>([^<$]+?)(?:<\/h2>| · \$\{)/g, /\btitre: "([^"]+)"/g, /\bsous: "([^"]+)"/g, /class="l">(?:\$\{ic\("[a-z]+"\)\} )?([^<$]+)<\/div>/g, /\bbtn\("[a-z-]+", "([^"$]+)"/g, /<div class="groupe">([^<$]+?)(?: · |<)/g, /<th(?: class="r")?>([^<$]+)<\/th>/g];
   const manquants = new Set(), vus = new Set();
-  for (const f of ["direction.js", "operations.js", "notifier.js", "cockpit.js", "marge.js", "depenses.js", "calendrier.js", "passages_ui.js", "aller_retour_ui.js", "lecture_commande_ui.js", "documents_commande_ui.js", "quais_ui.js", "fret_retour_ui.js", "devis_ui.js", "plein_ui.js", "envoi_facture_ui.js", "relais_ui.js", "ports_gps_ui.js", "fiche_ui.js", "factures_voyages.js", "boite_ui.js", "liens_ui.js", "itineraire_ui.js", "coupures_ui.js", "creneaux_ui.js", "chauffeur_ui.js", "rapprochement_ui.js", "encaissements_ui.js", "comptable_ui.js"]) {
+  for (const f of ["direction.js", "operations.js", "notifier.js", "cockpit.js", "marge.js", "depenses.js", "calendrier.js", "passages_ui.js", "aller_retour_ui.js", "lecture_commande_ui.js", "documents_commande_ui.js", "quais_ui.js", "fret_retour_ui.js", "devis_ui.js", "plein_ui.js", "envoi_facture_ui.js", "relais_ui.js", "ports_gps_ui.js", "fiche_ui.js", "factures_voyages.js", "boite_ui.js", "liens_ui.js", "itineraire_ui.js", "coupures_ui.js", "creneaux_ui.js", "chauffeur_ui.js", "rapprochement_ui.js", "encaissements_ui.js", "comptable_ui.js", "chiffres_commerciaux_ui.js"]) {
     const s = fs.readFileSync(path.join(racine, f), "utf8");
     for (const p of pats) for (const m of s.matchAll(p)) { const t = m[1].trim(); if (!t || /[{}]/.test(t) || !/[a-zé]/i.test(t)) continue; vus.add(t); if (!c.AR[t]) manquants.add(`${f} : ${t}`); }
   }
@@ -2311,6 +2319,67 @@ test("devis en ligne : lien dans la langue du client, texte avec le lien, relanc
   // marqué perdu, puis accepté en ligne : l'accord du client l'emporte, c'est dit
   const g = cmdDevis({ id: "o13", ref: "CMD-13" }); N.S.commandes.push(g); N.noterDevis(g, { prix: 3400, date: "2026-11-16" }); N.devisPerdu(g, { motif: "prix" });
   const w = N.appliquerReponseDevis(g, { decision: "accepte", nom: "K. A.", date: "2026-11-19T08:00:00.000Z" }); assert.ok(!g.perdu && g.statut === "confirme"); assert.ok(/\(elle était marquée perdue\)/.test(w.texte));
+});
+
+test("chiffres commerciaux : demandes, devis gagnés et perdus, délai de réponse, demandes sans devis, réponses en ligne, chiffre d'affaires et marge (Rentabilité), coût prévu contre réel ; premier envoi du devis", () => {
+  etatDevis();
+  N.S.clients = [{ id: "k1", nom: "Souss", email: "achats@souss.ma" }, { id: "k2", nom: "Roussillon", email: "log@roussillon-emb.fr" }];
+  const cmd = (id, plus) => ({ id, ref: id.toUpperCase(), clientId: "k1", origine: "Agadir", paysOrigine: "Maroc", destination: "Perpignan", paysDest: "France", dateChargement: "2026-11-19", devise: "EUR", statut: "devis", jalons: [], ...plus });
+  N.S.commandes = [
+    cmd("q1", { prix: 2000, statut: "confirme", devis: { prix: 2000, devise: "EUR", date: "2026-11-10", validite: "2026-11-17", premier: "2026-11-10T14:00:00.000Z", accepte: "2026-11-11", reponse: { decision: "accepte", nom: "Karim" } }, lienDevis: { id: "l1", vu: "2026-11-10T16:00:00Z" }, estimation: { coutMad: 12000, source: "historique", n: 3, complete: true, date: "2026-11-10" } }),
+    cmd("q2", { clientId: "k2", origine: "Perpignan", paysOrigine: "France", destination: "Agadir", paysDest: "Maroc", devis: { prix: 1800, devise: "EUR", date: "2026-11-13", validite: "2026-11-20", premier: "2026-11-13T10:00:00.000Z", reponse: { decision: "refuse", motif: "prix" } }, perdu: { date: "2026-11-14", motif: "prix", enLigne: true } }),
+    cmd("q3", {}),
+    cmd("q4", { devis: { prix: 2100, devise: "EUR", date: "2026-11-01", validite: "2026-11-08" } }),
+    cmd("q5", { clientId: "k2", devis: { prix: 2200, devise: "EUR", date: "2026-11-15", validite: "2026-11-25" }, lienDevis: { id: "l5" } }),
+    cmd("od", { destination: "Lyon", prix: 1500, statut: "confirme", dateChargement: "2026-11-20" }),
+  ];
+  N.S.voyages = [{ id: "v1", ref: "V-1", statut: "en_cours", commandeId: "q1", clientId: "k1", origine: "Agadir", destination: "Perpignan", dateDepart: "2026-11-19", dateRetourPrevue: "2026-11-24", camionId: "c1", prix: 2000, devise: "EUR", carburantMad: 9000, autresMad: 4000, jalons: [], traversees: [] }];
+  const dem = (id, date, plus) => ({ id, source: "email", de: { nom: "", email: "achats@souss.ma" }, sujet: "Transport", texte: "x", date, statut: "a_trier", pieces: [], ...plus });
+  N.S.demandes = [
+    dem("d1", "2026-11-10T08:00:00.000Z", { statut: "devis", commandeId: "q1" }),
+    dem("d2", "2026-11-12T10:00:00.000Z", { statut: "devis", commandeId: "q2", de: { nom: "Marc", email: "marc@roussillon-emb.fr" } }),
+    dem("d3", "2026-11-14T09:00:00.000Z", { de: { nom: "?", email: "inconnu@gmail.com" } }),
+    dem("d4", "2026-11-16T08:00:00.000Z", { statut: "devis", commandeId: "q3" }),
+    dem("d5", "2026-11-15T08:00:00.000Z", { masse: true }), dem("d6", "2026-11-15T09:00:00.000Z", { statut: "ignoree" }),
+    dem("d7", "2026-11-11T08:00:00.000Z", { statut: "commande", commandeId: "od" }),
+    dem("d8", "2026-11-17T01:00:00.000Z", { de: { nom: "Lina", email: "lina@yahoo.fr" } }),
+    dem("d9", "2026-09-01T08:00:00.000Z", { statut: "devis", commandeId: "q1" }),
+  ];
+  assert.strictEqual(N.clientDemande(N.S.demandes[1]), "k2", "client de la commande créée");
+  assert.strictEqual(N.clientDemande({ de: { email: "compta@roussillon-emb.fr" } }), "k2", "même domaine d'entreprise");
+  assert.strictEqual(N.clientDemande({ de: { email: "achats@gmail.com" } }), "", "messagerie publique : le domaine ne dit rien");
+  assert.strictEqual(N.ecartEstimation(N.S.commandes[0]), null, "voyage pas terminé : pas encore d'écart");
+  N.S.voyages[0].statut = "termine";
+  const e = N.ecartEstimation(N.S.commandes[0]); assert.strictEqual(e.estime, 12000); assert.strictEqual(e.reel, 13000); assert.strictEqual(e.ecart, 1000); assert.strictEqual(e.pct, 8.3);
+
+  const r = N.chiffresCommerciaux({ debut: "2026-10-01", fin: "2026-11-30", aujourdhui: "2026-11-17", maintenant: Date.parse("2026-11-17T09:00:00Z") });
+  const t = r.total;
+  assert.deepStrictEqual([t.demandes, t.devis, t.gagnes, t.perdus, t.expires, t.enAttente, t.taux, t.sansDevis], [6, 4, 1, 1, 1, 1, 50, 2], "ni lettre d'information, ni message ignoré, ni demande hors période");
+  assert.strictEqual(t.delaiH, 15, "médiane de 6 h et 24 h"); assert.strictEqual(t.nbDelais, 2);
+  const k1 = r.clients.find((x) => x.cle === "k1"), k2 = r.clients.find((x) => x.cle === "k2"), nr = r.clients.find((x) => x.cle === "");
+  assert.deepStrictEqual([k1.demandes, k1.devis, k1.gagnes, k1.expires, k1.taux, k1.sansDevis, k1.delaiH], [3, 2, 1, 1, 100, 1, 6]);
+  assert.deepStrictEqual([k2.demandes, k2.devis, k2.perdus, k2.enAttente, k2.taux, k2.delaiH], [1, 2, 1, 1, 0, 24]); assert.strictEqual(k2.motifs.prix, 1);
+  assert.deepStrictEqual([nr.nom, nr.demandes, nr.sansDevis, nr.devis], ["Client non reconnu", 2, 1, 0]);
+  assert.strictEqual(k1.ca, 35000, "voyage 2 000 € + commande directe 1 500 €, à 10 MAD/€"); assert.strictEqual(k1.marge, 22000); assert.strictEqual(k1.margePct, 62.9);
+  assert.strictEqual(r.clients[0].cle, "k1", "trié par chiffre d'affaires");
+  const ap = r.corridors.find((x) => x.nom === "Agadir → Perpignan");
+  assert.deepStrictEqual([ap.demandes, ap.devis, ap.ca, ap.marge, ap.margePct], [2, 3, 20000, 7000, 35], "demandes rattachées à leur commande ; CA et marge directe de la page Rentabilité");
+  assert.deepStrictEqual([ap.estime, ap.reel, ap.nbEcarts, ap.ecartPct], [12000, 13000, 1, 8.3], "coût réel 8,3 % au-dessus du devis");
+  assert.ok(r.corridors.some((x) => x.nom === "Agadir → Lyon" && x.ca === 15000 && x.ecartPct === null));
+  assert.deepStrictEqual([...r.mois.map((x) => x.cle)], ["2026-11"]); assert.strictEqual(r.mois[0].devis, 4);
+  assert.deepStrictEqual({ ...r.enLigne }, { devis: 4, avecLien: 3, ouverts: 2, reponses: 2, reponsesEnLigne: 2 });
+  assert.deepStrictEqual([...r.sansDevis.map((x) => [x.demande.id, x.etat, x.ageH])], [["d3", "a_trier", 72], ["d4", "a_chiffrer", 25]], "la plus ancienne d'abord ; reçue il y a 8 h : pas encore en retard");
+  const csv = N.lignesCsvChiffres(r); assert.strictEqual(csv[0].type, "Total"); assert.strictEqual(csv.find((x) => x.nom === "Souss").ca_mad, 35000); assert.strictEqual(csv.find((x) => x.nom === "Agadir → Perpignan").ecart_cout_pct, 8.3);
+  assert.strictEqual(N.libDelai(0.4), "moins d'1 h"); assert.strictEqual(N.libDelai(6), "6 h"); assert.strictEqual(N.libDelai(72), "3 j"); assert.strictEqual(N.libDelai(null), "—");
+
+  // premier envoi : gardé quand le prix change ; estimation gardée avec le devis
+  const c = cmdDevis({ id: "o20" }); N.noterDevis(c, { prix: 2000, date: "2026-11-16", maintenant: "2026-11-16T15:30:00.000Z", estimation: { coutMad: 15000, source: "estimation", n: 0, complete: false, date: "2026-11-16" } });
+  assert.strictEqual(c.devis.premier, "2026-11-16T15:30:00.000Z"); assert.strictEqual(c.estimation.coutMad, 15000);
+  N.noterDevis(c, { prix: 1900, date: "2026-11-18", maintenant: "2026-11-18T09:00:00.000Z" }); assert.strictEqual(c.devis.premier, "2026-11-16T15:30:00.000Z", "un nouveau prix ne change pas le premier envoi"); assert.strictEqual(c.estimation.coutMad, 15000);
+  const ancien = cmdDevis({ id: "o21", devis: { prix: 1, devise: "EUR", date: "2026-11-02", validite: "2026-11-09" } }); N.noterDevis(ancien, { prix: 2, date: "2026-11-05", maintenant: "2026-11-05T08:00:00.000Z" });
+  assert.strictEqual(ancien.devis.premier, "2026-11-02T12:00:00.000Z", "devis d'avant : son jour à midi");
+  assert.deepStrictEqual({ ...N.estimationDevis({ cout: { mad: 14999.6, source: "historique", n: 4 }, fiable: true }, "2026-11-16") }, { coutMad: 15000, source: "historique", n: 4, complete: true, date: "2026-11-16" });
+  assert.strictEqual(N.estimationDevis({ cout: { mad: 0 } }), null, "rien à comparer sans coût estimé");
 });
 
 const etatRetour = () => { N.S.params = { ...N.S.params, tauxEUR: 11 }; N.S.factures = []; N.S.trajets = []; N.S.interventions = []; N.S.chargesGenerales = []; N.S.entreprise = { nom: "Atlas Fret" };

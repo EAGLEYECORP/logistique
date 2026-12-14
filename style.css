@@ -501,6 +501,8 @@ button.kpi:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0, 0
 .pres svg.i { color: var(--muted); }
 .pres.sel, .pres:hover { background: var(--primary-plein); color: var(--on-primary); }
 .pres.sel .sub, .pres:hover .sub, .pres.sel svg.i, .pres:hover svg.i { color: rgba(255, 255, 255, .8); }
+.pres-groupe { padding: 10px 12px 4px; color: var(--muted); font-size: .72rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.pres-groupe:first-child { padding-top: 4px; }
 .palette-foot { display: flex; gap: 16px; padding: 10px 16px; border-top: 1px solid var(--border); color: var(--muted); font-size: .76rem; }
 .palette-foot kbd { margin-right: 2px; }
 @media (max-width: 560px) { #palette { margin: 0 auto auto; border-radius: 0 0 16px 16px; width: 100vw; max-width: 100vw; } .palette-foot { display: none; } }
@@ -756,6 +758,21 @@ details.historique > summary { cursor: pointer; list-style: none; } details.hist
 .accueil-chiffres > .card-head h2 { margin: 0; font-size: 1.06rem; font-weight: 600; }
 .accueil-chiffres > .kpis { margin-bottom: 0; }
 @media (min-width: 721px) { .accueil-chiffres > .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } } /* six cases : deux rangées de trois, pas cinq et une orpheline */
+/* Chiffres commerciaux : six cases en deux rangées de trois, la ligne des devis en ligne, le tableau qui défile seul sur téléphone */
+@media (min-width: 721px) { .chf-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.chf-en-ligne { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 16px; color: var(--text-2); font-size: .88rem; }
+.chf-en-ligne svg { flex: none; margin-top: 2px; color: var(--primary); }
+.chf-table td .sub { display: block; }
+.chf-table td > strong { white-space: nowrap; }
+.chf-table th { white-space: normal; vertical-align: bottom; } /* « Délai de réponse » sur deux lignes : le tableau tient sans défiler sur un écran de bureau */
+.chf-table th:first-child, .chf-table td:first-child { min-width: 140px; }
+.chf-sans-devis .card-head { gap: 8px; flex-wrap: wrap; }
+.chf-sd { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 10px 0; border-top: 1px solid var(--border); }
+.chf-sd:nth-child(2) { border-top: 0; }
+.chf-sd .sub { display: block; }
+.chf-sd .qui { flex: 1 1 260px; min-width: 0; }
+.chf-sd .age { flex: 0 1 200px; font-variant-numeric: tabular-nums; }
+.chf-sd .geste { margin-inline-start: auto; }
 .planning-vide { margin: 0; color: var(--muted); display: flex; align-items: center; gap: 8px; }
 .notif-texte { overflow-wrap: anywhere; white-space: pre-line; }
 .notif-texte.replie { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }

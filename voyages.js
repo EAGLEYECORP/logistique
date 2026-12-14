@@ -98,6 +98,7 @@ let champsVoyage = (v = {}) => [ // « let » : calendrier.js ajoute la disponib
   { name: "carburantMad", label: "Carburant (MAD)", type: "number", min: 0, value: v.carburantMad },
   { name: "fraisRouteMad", label: "Per diem, hôtel, parkings (MAD)", type: "number", min: 0, value: v.fraisRouteMad },
   { name: "douaneMad", label: "Frais de douane / transit (MAD)", type: "number", min: 0, value: v.douaneMad },
+  { name: "sousTraitanceMad", label: "Sous-traitance / affrètement (MAD)", type: "number", min: 0, value: v.sousTraitanceMad },
   { name: "autresMad", label: "Autres frais (MAD)", type: "number", min: 0, value: v.autresMad },
   { name: "kmAller", label: "Km aller (chargé)", type: "number", min: 0, value: v.kmAller },
   { name: "kmRetourCharge", label: "Km retour chargé", type: "number", min: 0, value: v.kmRetourCharge },
@@ -109,7 +110,7 @@ const lireVoyage = (f) => ({
   chauffeurId: f.chauffeurId, camionId: f.camionId, remorque: f.remorque, autorisationId: f.autorisationId, ptacT: num(f.ptacT), transportCombine: !!f.transportCombine,
   livraisonPrevue: f.livraisonPrevue ? new Date(f.livraisonPrevue).toISOString() : "", destLat: f.destLat === "" ? undefined : num(f.destLat), destLon: f.destLon === "" ? undefined : num(f.destLon),
   prix: num(f.prix), devise: f.devise, peageTrajet: f.peageTrajet, peageAR: !!f.peageAR, peagesMad: num(f.peagesMad), peagesEur: num(f.peagesEur), kmPays: f.kmPays, peageFr1: f.peageFr1, peageFr2: f.peageFr2, peageFr3: f.peageFr3, peageFrAR: !!f.peageFrAR, tempMin: f.tempMin === "" ? undefined : num(f.tempMin), tempMax: f.tempMax === "" ? undefined : num(f.tempMax), carburantMad: num(f.carburantMad),
-  fraisRouteMad: num(f.fraisRouteMad), douaneMad: num(f.douaneMad), autresMad: num(f.autresMad), kmAller: num(f.kmAller), kmRetourCharge: num(f.kmRetourCharge), kmRetourVide: num(f.kmRetourVide), notes: f.notes,
+  fraisRouteMad: num(f.fraisRouteMad), douaneMad: num(f.douaneMad), sousTraitanceMad: num(f.sousTraitanceMad), autresMad: num(f.autresMad), kmAller: num(f.kmAller), kmRetourCharge: num(f.kmRetourCharge), kmRetourVide: num(f.kmRetourVide), notes: f.notes,
 });
 /** Coordonnées de la destination et de l'origine : saisies, sinon ville reconnue. */
 const destinationDe = (v) => (Number.isFinite(v.destLat) && Number.isFinite(v.destLon) ? [v.destLat, v.destLon] : villeConnue(v.destination));
@@ -154,7 +155,7 @@ function blocsVoyage(v, onglet) {
 /** Tableau « Coût et marge » du voyage : chaque poste, le total, le prix, la marge directe puis nette. */
 function blocCoutsVoyage(v) {
   const c = coutVoyage(v), cls = classeADM(parId(S.camions, v.camionId));
-  const parts = [["Péages Maroc", c.parts.peagesMaroc], ["Péages France (VINCI)", c.parts.peagesFrance], ["Péages Europe", c.parts.peagesEurope], ["Traversées (aller + retour)", c.parts.traversees], ["Carburant", c.parts.carburant], ["Per diem, hôtel", c.parts.fraisRoute], ["Douane", c.parts.douane], ["Énergie du groupe froid", c.parts.froid], ["Amendes", c.parts.amendes], ["Dépannage, pneus en route", c.parts.maintien], ["Autres", c.parts.autres]];
+  const parts = [["Péages Maroc", c.parts.peagesMaroc], ["Péages France (VINCI)", c.parts.peagesFrance], ["Péages Europe", c.parts.peagesEurope], ["Traversées (aller + retour)", c.parts.traversees], ["Carburant", c.parts.carburant], ["Per diem, hôtel", c.parts.fraisRoute], ["Douane", c.parts.douane], ["Sous-traitance / affrètement", c.parts.sousTraitance], ["Énergie du groupe froid", c.parts.froid], ["Amendes", c.parts.amendes], ["Dépannage, pneus en route", c.parts.maintien], ["Autres", c.parts.autres]];
   return `<div class="table-wrap"><table class="plain"><tbody>
         ${v.kmPays && peagesEuropeVoyage(v).manquants.length ? `<tr><td colspan="2" class="sub">Péages d'Europe : tarif au km non renseigné pour ${peagesEuropeVoyage(v).manquants.join(", ")} (Réglages → calculs) — ces pays ne sont pas comptés.</td></tr>` : ""}
         ${parts.filter(([, m]) => m).map(([l, m]) => `<tr><td>${l}${l === "Péages France (VINCI)" ? `<span class="sub">${peagesFranceVoyage(v).detail.map((d) => `${esc(d.liaison)} ${fmt(d.eur, 2)} €`).join(" · ")}${v.peageFrAR ? " ×2" : ""} · classe ${peagesFranceVoyage(v).classe} · tarif officiel du ${dateFr(FR_LIAISONS_DATE)}</span>` : ""}${l === "Péages Europe" && v.peagesEurReel ? `<span class="sub">relevé de télépéage : ${Object.entries(v.peagesEurPays || {}).map(([p, m]) => `${p} ${fmt(m, 2)} €`).join(", ") || "total du relevé"}</span>` : ""}${l === "Péages Maroc" && v.peageTrajet ? `<span class="sub">${esc(ADM_TRAJETS.find((t) => t.id === v.peageTrajet)?.lib || "")}${v.peageAR ? " ×2" : ""} · ${classeTexte(cls)}</span>` : ""}</td><td class="r num">${fmt(m)} MAD</td></tr>`).join("") || `<tr><td colspan="2" class="sub">Aucun coût saisi</td></tr>`}

@@ -15,6 +15,7 @@ commandes, clients, facturation, flotte, chauffeurs, trajets, douane, codes SH.
 |---|---|
 | **Accueil** | **« À traiter »** en tête, classé par urgence (papiers, repos, factures en retard, commandes sans équipe), et « Aujourd'hui et demain » ; puis passages au port et retours à trouver ; **six chiffres clés** (à encaisser, trésorerie, marge du mois, voyages en cours, chauffeurs disponibles, flotte ; sans les prix pour les profils qui ne les voient pas), les autres sur « Voir tous les chiffres » ; notifications sur deux lignes ; graphique des dépenses en bas |
 | **Commandes** | Ordres de transport MAD/€, étapes Devis → Confirmée → Chargée → En transit → En douane → Livrée horodatées, marge par commande, facturation en un clic, **ordre de transport imprimable** (signatures expéditeur, transporteur, destinataire), **photos** (CMR, livraison, dommages) |
+| **Chiffres commerciaux** | Demandes reçues, devis envoyés, gagnés et perdus, **délai de réponse** (de la demande au devis), **demandes restées sans devis** avec « Chiffrer » ou « Trier », chiffre d'affaires et marge directe, par client, par trajet (**coût réel contre coût prévu au devis**) et par mois ; 90 jours, 12 mois ou l'année ; export pour Excel ; caché aux profils sans les prix |
 | **Clients / Factures** | ICE, délais de paiement, encours ; facture numérotée avec TVA, **montant en lettres**, logo, RIB et mentions, encaissement, relance e-mail préremplie, impression/PDF |
 | **Camions** | Jauges d'usure vidange et pneus, papiers (assurance, visite, carte verte, tachygraphe, autorisation internationale), historique d'entretien avec coûts et photos |
 | **Gasoil** | Pleins, consommation plein à plein, détection d'anomalie (fuite, vol), **photo du ticket** |
@@ -26,7 +27,7 @@ commandes, clients, facturation, flotte, chauffeurs, trajets, douane, codes SH.
 | **Planning** | **Calendrier des disponibilités** des chauffeurs et des camions jour par jour (voyages, congés, maladie, formation, entretien, panne, papiers expirés), libres par jour, jours Schengen restants ; une case libre crée un voyage ou une absence ; « qui est libre du … au … » ; programme du chauffeur par WhatsApp ; impression de la semaine. Chevauchements signalés, disponibilité affichée dans le formulaire de voyage, bouton **Dupliquer** un voyage |
 | **Passages douane** | **Centre de notifications** de chaque étape à Tanger Med et Algeciras (aller et retour) : ce que l'étape faite veut dire, ce qui suit (qui agit, documents, délai habituel), camions au port maintenant, alertes (attente anormale, inspection au scanner, référence DUM/TIR/MRN/CHED non notée), à préparer (CHED, ENS, export UE, DUM import) ; envoi automatique au fil, à l'exploitation, au transitaire, au chauffeur |
 | **Opérations** | Une carte par camion (état, voyage, prochaine étape, arrivée estimée, alertes, marge), **conseils du moment** (prix plancher du retour, camion à l'arrêt, traversée à réserver, chauffeur hors règles, repos hebdomadaire) |
-| **Marge du voyage** | Pastille verte ou rouge et sa courbe, **dépenses par ligne** (20 types, source, reçu en photo), marge nette ; **carte carburant** importée et rattachée seule, per diem et froid calculés, rappels de facture aux étapes, amendes ; historique de chaque changement |
+| **Marge du voyage** | Pastille verte ou rouge et sa courbe, **dépenses par ligne** (21 types, dont sous-traitance / affrètement ; source, reçu en photo), marge nette ; **carte carburant** importée et rattachée seule, per diem et froid calculés, rappels de facture aux étapes, amendes ; historique de chaque changement |
 | **Notifications par étape** | Qui est prévenu à chaque étape (équipe, client avec son accord, chauffeur), messages en français, anglais, espagnol, arabe, bouton « Notifier », **rappels programmés envoyés par le relais même application fermée** |
 | **Arrivée estimée** | Calée sur **vos attentes réelles aux ports** (Tanger Med, Algeciras avec contrôle sanitaire à part), fourchette qui se resserre à chaque port, même calcul sur le lien client |
 | **Multi-utilisateur** | Comptes (chef d'entreprise, exploitant, répartiteur, commercial, comptable, chauffeur, transitaire), double authentification, modifications simultanées avec fusion, temps réel, journal 24 mois |
@@ -48,7 +49,7 @@ commandes, clients, facturation, flotte, chauffeurs, trajets, douane, codes SH.
 | **Rappels** | Notifications pour papiers, repos, factures, commandes ; même application fermée sur Android (Chrome, installée) |
 | **Données** | Sauvegarde ZIP/JSON/chiffrée, export Excel (CSV), **export pour le comptable** (ventes et avoirs, encaissements, TVA par taux, contre-valeur en MAD, contrôles ICE/numéros/taux, par mois), copies automatiques quotidiennes, récupération en cas de perte |
 
-Ergonomie : recherche globale **⌘K / Ctrl+K**, touche **N** (nouvel élément), liens directs (`#commandes`, `#factures`…), mode clair/sombre, bouton « + » flottant et menu « Plus » sur mobile, assistant de démarrage.
+Ergonomie : recherche globale **⌘K / Ctrl+K** ou **/**, qui commence par les **actions rapides** (nouvelle commande, coller un message, chiffres commerciaux, export pour le comptable), touche **N** (nouvel élément), liens directs (`#commandes`, `#factures`…), mode clair/sombre, bouton « + » flottant et menu « Plus » sur mobile, assistant de démarrage.
 
 ## Lancer l'application
 
@@ -203,6 +204,7 @@ Automatique et sans action de votre part.
 | `langue.js` | Interface en arabe (RTL) : navigation, voyages, direction, opérations, rentabilité, notifications (testé) |
 | `photos.js` | Galerie et visionneuse de photos |
 | `impression.js` | Factures, ordres de transport, dossiers de douane (A4/PDF) |
+| `chiffres_commerciaux.js`, `chiffres_commerciaux_ui.js` | Chiffres commerciaux : demandes, devis, délai de réponse, demandes sans devis, CA et marge par client, trajet et mois, coût prévu contre réel ; page Commandes → Chiffres, export CSV |
 | `comptable.js`, `comptable_ui.js` | Export pour le comptable : journaux des ventes et des encaissements du mois, récapitulatif par taux de TVA, contrôles (ICE, numéros, taux de change), ZIP de CSV pour Excel ; carte de Réglages → Données |
 | `reglages.js` | Réglages en onglets, sauvegarde et restauration |
 | `notifications.js` | Rappels : autorisation, vérification, carte de réglage |
@@ -214,14 +216,15 @@ Automatique et sans action de votre part.
 | `vendor/leaflet/` | Bibliothèque de carte Leaflet 1.9.4 (BSD-2-Clause), embarquée |
 | `sw.js`, `manifest.webmanifest`, `icon*.png/svg` | Application installable, hors ligne, rappels en arrière-plan |
 | `serveur/empreintes.js` | Empreinte de chaque fichier préchargé, posée à la publication : une mise à jour ne télécharge que les fichiers qui ont changé |
-| `tests/noyau.test.js`, `tests/relais.test.js` | 292 tests (248 application, 44 relais) |
-| `tests/e2e/` | Essais de bout en bout : 20 parcours dans un vrai navigateur (téléphone et bureau), avec le vrai relais et de faux services d'e-mail (IMAP, SMTP) et d'itinéraire (openrouteservice) — `tests/faux-services.js` ; ils passent avant chaque publication |
+| `tests/noyau.test.js`, `tests/relais.test.js` | 293 tests (249 application, 44 relais) |
+| `tests/e2e/` | Essais de bout en bout : 21 parcours dans un vrai navigateur (téléphone et bureau), avec le vrai relais et de faux services d'e-mail (IMAP, SMTP) et d'itinéraire (openrouteservice) — `tests/faux-services.js` ; ils passent avant chaque publication |
 | `tests/captures.js`, `tests/donnees-captures.js` | Captures de référence de chaque page (téléphone, bureau, clair, sombre) comparées à chaque livraison — outil de développement, demande Playwright |
+| `docs/15-architecture-donnees.md` | Contrat de données (dossier fret, coûts, documents), stockage sur l'appareil, où brancher une base distante et une lecture IA ou OCR |
 | `DESIGN.md`, `docs/14-revue-interface.md` | Système de conception (couleurs, typographie, composants, règles) et dernière revue de l'interface |
 
 ```bash
 npm test      # logique métier, coûts, trésorerie, notifications, droits, relais (comptes, chiffrement, temps réel) — moins de 20 s
-npm run e2e   # 20 parcours de bout en bout (≈ 2 min) — demande Playwright : npm i --no-save playwright && npx playwright install chromium
+npm run e2e   # 21 parcours de bout en bout (≈ 2 min) — demande Playwright : npm i --no-save playwright && npx playwright install chromium
               #   --parcours boite,liens (quelques parcours) · --visible · --lent 300 · --liste · --url <adresse publiée> (sans les parcours du relais)
 node tests/captures.js --url http://localhost:8080/   # captures de chaque page comparées aux références (--accepter, --contre <adresse publiée>)
 ```
